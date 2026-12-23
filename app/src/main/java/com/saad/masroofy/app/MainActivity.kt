@@ -34,6 +34,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.saad.masroofy.core.designsystem.MasroofyTheme
+import com.saad.masroofy.core.security.AppLockManager
+import com.saad.masroofy.core.security.PinLockScreen
 import com.saad.masroofy.domain.model.TransactionType
 import com.saad.masroofy.domain.usecase.BalanceCalculator
 import com.saad.masroofy.features.accounts.AccountDetailScreen
@@ -59,16 +61,35 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val repository = (application as MasroofyApp).repository
+        val lockManager = AppLockManager(this)
 
         setContent {
             var isDarkMode by remember { mutableStateOf(false) }
+            var isPinLockEnabled by remember { mutableStateOf(lockManager.isLockEnabled()) }
+            var isUnlocked by remember { mutableStateOf(!lockManager.isLockEnabled()) }
 
             MasroofyTheme(darkTheme = isDarkMode) {
-                MasroofyRoot(
-                    repository = repository,
-                    isDarkMode = isDarkMode,
-                    onToggleDarkMode = { isDarkMode = it }
-                )
+                if (!isUnlocked) {
+                    PinLockScreen(
+                        onVerify = { pin -> lockManager.verifyPin(pin) },
+                        onUnlocked = { isUnlocked = true }
+                    )
+                } else {
+                    MasroofyRoot(
+                        repository = repository,
+                        isDarkMode = isDarkMode,
+                        isPinLockEnabled = isPinLockEnabled,
+                        onToggleDarkMode = { isDarkMode = it },
+                        onSetPin = { pin ->
+                            lockManager.setPin(pin)
+                            isPinLockEnabled = true
+                        },
+                        onClearPin = {
+                            lockManager.clearPin()
+                            isPinLockEnabled = false
+                        }
+                    )
+                }
             }
         }
     }
@@ -78,7 +99,10 @@ class MainActivity : ComponentActivity() {
 private fun MasroofyRoot(
     repository: com.saad.masroofy.data.repository.MasroofyRepository,
     isDarkMode: Boolean,
-    onToggleDarkMode: (Boolean) -> Unit
+    isPinLockEnabled: Boolean,
+    onToggleDarkMode: (Boolean) -> Unit,
+    onSetPin: (String) -> Unit,
+    onClearPin: () -> Unit
 ) {
     var selectedTab by remember { mutableStateOf(MainTab.DASHBOARD) }
     var selectedAccountId by remember { mutableStateOf<String?>(null) }
@@ -198,7 +222,10 @@ private fun MasroofyRoot(
                 modifier = contentModifier,
                 categories = categories,
                 isDarkMode = isDarkMode,
+                isPinLockEnabled = isPinLockEnabled,
                 onToggleDarkMode = onToggleDarkMode,
+                onSetPin = onSetPin,
+                onClearPin = onClearPin,
                 onAddCategory = { name, kind -> scope.launch { repository.addCategory(name, kind) } },
                 onUpdateCategory = { cat, newName -> scope.launch { repository.updateCategoryName(cat, newName) } },
                 onExportCsv = {

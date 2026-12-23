@@ -44,7 +44,10 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     categories: List<CategoryEntity>,
     isDarkMode: Boolean,
+    isPinLockEnabled: Boolean,
     onToggleDarkMode: (Boolean) -> Unit,
+    onSetPin: (String) -> Unit,
+    onClearPin: () -> Unit,
     onAddCategory: (nameAr: String, kind: String) -> Unit,
     onUpdateCategory: (CategoryEntity, String) -> Unit,
     onExportCsv: () -> Unit,
@@ -52,6 +55,7 @@ fun SettingsScreen(
 ) {
     var showAddCategory by remember { mutableStateOf(false) }
     var editingCategory by remember { mutableStateOf<CategoryEntity?>(null) }
+    var showSetPinDialog by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = modifier
@@ -86,6 +90,37 @@ fun SettingsScreen(
                         )
                     }
                     Switch(checked = isDarkMode, onCheckedChange = onToggleDarkMode)
+                }
+            }
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text("قفل التطبيق برمز PIN", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "حماية بياناتك المالية برمز من 4 أرقام عند فتح التطبيق",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = isPinLockEnabled,
+                        onCheckedChange = { enable ->
+                            if (enable) showSetPinDialog = true else onClearPin()
+                        }
+                    )
                 }
             }
         }
@@ -171,6 +206,34 @@ fun SettingsScreen(
                 modifier = Modifier.padding(top = 8.dp)
             )
         }
+    }
+
+    if (showSetPinDialog) {
+        var newPin by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showSetPinDialog = false },
+            title = { Text("تعيين رمز PIN") },
+            text = {
+                OutlinedTextField(
+                    value = newPin,
+                    onValueChange = { if (it.length <= 4 && it.all(Char::isDigit)) newPin = it },
+                    label = { Text("أدخل 4 أرقام") },
+                    singleLine = true
+                )
+            },
+            confirmButton = {
+                Button(
+                    enabled = newPin.length == 4,
+                    onClick = {
+                        onSetPin(newPin)
+                        showSetPinDialog = false
+                    }
+                ) { Text("تفعيل") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSetPinDialog = false }) { Text("إلغاء") }
+            }
+        )
     }
 
     if (showAddCategory) {
