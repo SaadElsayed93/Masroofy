@@ -1,8 +1,11 @@
 package com.saad.masroofy.features.transactions
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,10 +15,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -49,6 +56,14 @@ import com.saad.masroofy.domain.model.TransactionDirection
 import com.saad.masroofy.domain.model.TransactionType
 import com.saad.masroofy.domain.money.MoneyFormatter
 
+private enum class TxFilter(val labelAr: String) {
+    ALL("الكل"),
+    EXPENSE("مصروف"),
+    INCOME("دخل"),
+    TRANSFER("تحويل"),
+    VOIDED("ملغاة")
+}
+
 @Composable
 fun TransactionsScreen(
     modifier: Modifier = Modifier,
@@ -60,6 +75,32 @@ fun TransactionsScreen(
     onDeleteTransaction: (String) -> Unit
 ) {
     val accountMap = remember(accounts) { accounts.associateBy { it.id } }
+    val categoryMap = remember(categories) { categories.associateBy { it.id } }
+
+    var searchQuery by remember { mutableStateOf("") }
+    var activeFilter by remember { mutableStateOf(TxFilter.ALL) }
+    var pendingVoidId by remember { mutableStateOf<String?>(null) }
+    var pendingDeleteId by remember { mutableStateOf<String?>(null) }
+
+    val filtered = remember(transactions, searchQuery, activeFilter) {
+        transactions.filter { tx ->
+            val matchesFilter = when (activeFilter) {
+                TxFilter.ALL -> true
+                TxFilter.EXPENSE -> tx.direction == TransactionDirection.OUT.name && tx.type != TransactionType.TRANSFER.name
+                TxFilter.INCOME -> tx.direction == TransactionDirection.IN.name && tx.type != TransactionType.TRANSFER.name
+                TxFilter.TRANSFER -> tx.type == TransactionType.TRANSFER.name
+                TxFilter.VOIDED -> tx.reviewStatus == ReviewStatus.VOIDED.name
+            }
+            val q = searchQuery.trim()
+            val matchesQuery = q.isEmpty() ||
+                (tx.counterpartyName?.contains(q, ignoreCase = true) == true) ||
+                (tx.notes?.contains(q, ignoreCase = true) == true) ||
+                (accountMap[tx.accountId]?.name?.contains(q, ignoreCase = true) == true) ||
+                (categoryMap[tx.categoryId]?.nameAr?.contains(q, ignoreCase = true) == true) ||
+                MoneyFormatter.formatMinor(tx.amountMinor, showCurrency = false).contains(q)
+            matchesFilter && matchesQuery
+        }
+    }
 
     LazyColumn(
         modifier = modifier
@@ -71,13 +112,44 @@ fun TransactionsScreen(
         item {
             Text("المعاملات", style = MaterialTheme.typography.headlineMedium)
             Text(
-                text = "${transactions.size} معاملة مسجلة",
+                text = "${filtered.size} من أصل ${transactions.size} معاملة",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
-        if (transactions.isEmpty()) {
+        // Search bar
+        item {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = { Text("ابحث بالتاجر أو الفئة أو المبلغ") },
+                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        // Filter chips
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                TxFilter.entries.forEach { filter ->
+                    FilterChip(
+                        selected = activeFilter == filter,
+                        onClick = { activeFilter = filter },
+                        label = { Text(filter.labelAr) }
+                    )
+                }
+            }
+        }
+
+        if (filtered.isEmpty()) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -91,21 +163,30 @@ fun TransactionsScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text("لا توجد معاملات بعد", style = MaterialTheme.typography.titleLarge)
                         Text(
-                            "ابدأ بتسجيل أول مصروف أو دخل، وستظهر هنا مرتبة مع الإجماليات.",
+                            if (transactions.isEmpty()) "لا توجد معاملات بعد" else "لا توجد نتائج مطابقة",
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                        Text(
+                            if (transactions.isEmpty()) {
+                                "ابدأ بتسجيل أول مصروف أو دخل، وستظهر هنا مرتبة مع الإجماليات."
+                            } else {
+                                "جرّب تغيير كلمة البحث أو الفلتر."
+                            },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Button(onClick = onAddClick, shape = RoundedCornerShape(14.dp)) {
-                            Text("+ إضافة أول معاملة")
+                        if (transactions.isEmpty()) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Button(onClick = onAddClick, shape = RoundedCornerShape(14.dp)) {
+                                Text("+ إضافة أول معاملة")
+                            }
                         }
                     }
                 }
             }
         } else {
-            items(transactions, key = { it.id }) { tx ->
+            items(filtered, key = { it.id }) { tx ->
                 val isVoided = tx.reviewStatus == ReviewStatus.VOIDED.name
                 val isTransfer = tx.type == TransactionType.TRANSFER.name
                 val isIn = tx.direction == TransactionDirection.IN.name
@@ -120,6 +201,8 @@ fun TransactionsScreen(
                     isIn -> "+"
                     else -> "-"
                 }
+                val catName = categoryMap[tx.categoryId]?.nameAr
+                val accName = accountMap[tx.accountId]?.name ?: ""
 
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -135,13 +218,18 @@ fun TransactionsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = tx.counterpartyName ?: tx.notes ?: TransactionType.valueOf(tx.type).labelAr,
+                                text = tx.counterpartyName ?: tx.notes ?: catName ?: TransactionType.valueOf(tx.type).labelAr,
                                 style = MaterialTheme.typography.titleMedium,
                                 textDecoration = if (isVoided) TextDecoration.LineThrough else null,
                                 color = if (isVoided) VoidedGray else MaterialTheme.colorScheme.onSurface
                             )
+                            val sub = listOfNotNull(
+                                accName.takeIf { it.isNotBlank() },
+                                catName,
+                                if (isVoided) "ملغاة (VOIDED)" else if (isTransfer) "تحويل داخلي" else null
+                            ).joinToString(" · ")
                             Text(
-                                text = "${accountMap[tx.accountId]?.name ?: ""} · ${if (isVoided) "ملغاة (VOIDED)" else if (isTransfer) "تحويل داخلي" else TransactionType.valueOf(tx.type).labelAr}",
+                                text = sub,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -154,11 +242,11 @@ fun TransactionsScreen(
                                 textDecoration = if (isVoided) TextDecoration.LineThrough else null
                             )
                             if (!isVoided) {
-                                IconButton(onClick = { onVoidTransaction(tx.id) }) {
+                                IconButton(onClick = { pendingVoidId = tx.id }) {
                                     Icon(Icons.Rounded.Block, contentDescription = "إلغاء", tint = VoidedGray)
                                 }
                             } else {
-                                IconButton(onClick = { onDeleteTransaction(tx.id) }) {
+                                IconButton(onClick = { pendingDeleteId = tx.id }) {
                                     Icon(Icons.Rounded.DeleteOutline, contentDescription = "حذف نهائي", tint = ExpenseRed)
                                 }
                             }
@@ -168,9 +256,43 @@ fun TransactionsScreen(
             }
         }
     }
+
+    pendingVoidId?.let { id ->
+        AlertDialog(
+            onDismissRequest = { pendingVoidId = null },
+            title = { Text("إلغاء المعاملة (VOID)") },
+            text = { Text("سيتم استبعاد المعاملة من الأرصدة والتقارير مع الاحتفاظ بها في السجل للتدقيق.") },
+            confirmButton = {
+                Button(onClick = {
+                    onVoidTransaction(id)
+                    pendingVoidId = null
+                }) { Text("تأكيد الإلغاء") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingVoidId = null }) { Text("تراجع") }
+            }
+        )
+    }
+
+    pendingDeleteId?.let { id ->
+        AlertDialog(
+            onDismissRequest = { pendingDeleteId = null },
+            title = { Text("حذف نهائي") },
+            text = { Text("هل أنت متأكد من حذف هذه المعاملة اليدوية نهائياً؟ لا يمكن التراجع عن هذا الإجراء.") },
+            confirmButton = {
+                Button(onClick = {
+                    onDeleteTransaction(id)
+                    pendingDeleteId = null
+                }) { Text("حذف نهائي") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeleteId = null }) { Text("إلغاء") }
+            }
+        )
+    }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun QuickAddBottomSheet(
     accounts: List<FinancialAccountEntity>,
@@ -179,15 +301,24 @@ fun QuickAddBottomSheet(
     onSaveTransaction: (String, TransactionType, TransactionDirection, Long, String?, String?, String?) -> Unit,
     onSaveTransfer: (String, String, Long, Long, String?) -> Unit
 ) {
-    var mode by remember { mutableStateOf("EXPENSE") } // EXPENSE, INCOME, TRANSFER
+    var mode by remember { mutableStateOf("EXPENSE") }
+    var selectedAccountId by remember(accounts) { mutableStateOf(accounts.firstOrNull()?.id) }
+    var destAccountId by remember(accounts) { mutableStateOf(accounts.getOrNull(1)?.id ?: accounts.firstOrNull()?.id) }
+    var selectedCategoryId by remember { mutableStateOf<String?>(null) }
     var amountText by remember { mutableStateOf("") }
     var feeText by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
+
+    val filteredCategories = remember(categories, mode) {
+        val kind = if (mode == "INCOME") "INCOME" else "EXPENSE"
+        categories.filter { it.kind == kind }
+    }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -196,17 +327,17 @@ fun QuickAddBottomSheet(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
                     selected = mode == "EXPENSE",
-                    onClick = { mode = "EXPENSE" },
+                    onClick = { mode = "EXPENSE"; selectedCategoryId = null },
                     label = { Text("مصروف") }
                 )
                 FilterChip(
                     selected = mode == "INCOME",
-                    onClick = { mode = "INCOME" },
+                    onClick = { mode = "INCOME"; selectedCategoryId = null },
                     label = { Text("دخل") }
                 )
                 FilterChip(
                     selected = mode == "TRANSFER",
-                    onClick = { mode = "TRANSFER" },
+                    onClick = { mode = "TRANSFER"; selectedCategoryId = null },
                     label = { Text("تحويل") }
                 )
             }
@@ -219,6 +350,44 @@ fun QuickAddBottomSheet(
                 )
                 TextButton(onClick = onDismiss) { Text("حسناً") }
             } else {
+                Text(
+                    if (mode == "TRANSFER") "من حساب" else "الحساب",
+                    style = MaterialTheme.typography.labelMedium
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    accounts.forEach { acc ->
+                        FilterChip(
+                            selected = selectedAccountId == acc.id,
+                            onClick = { selectedAccountId = acc.id },
+                            label = { Text(acc.name) }
+                        )
+                    }
+                }
+
+                if (mode == "TRANSFER") {
+                    Text("إلى حساب", style = MaterialTheme.typography.labelMedium)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        accounts.filter { it.id != selectedAccountId }.forEach { acc ->
+                            FilterChip(
+                                selected = destAccountId == acc.id,
+                                onClick = { destAccountId = acc.id },
+                                label = { Text(acc.name) }
+                            )
+                        }
+                    }
+                } else {
+                    Text("الفئة", style = MaterialTheme.typography.labelMedium)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        filteredCategories.forEach { cat ->
+                            FilterChip(
+                                selected = selectedCategoryId == cat.id,
+                                onClick = { selectedCategoryId = cat.id },
+                                label = { Text(cat.nameAr) }
+                            )
+                        }
+                    }
+                }
+
                 OutlinedTextField(
                     value = amountText,
                     onValueChange = { amountText = it },
@@ -226,6 +395,7 @@ fun QuickAddBottomSheet(
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
+
                 if (mode == "TRANSFER") {
                     OutlinedTextField(
                         value = feeText,
@@ -235,6 +405,7 @@ fun QuickAddBottomSheet(
                         singleLine = true
                     )
                 }
+
                 OutlinedTextField(
                     value = notes,
                     onValueChange = { notes = it },
@@ -242,6 +413,7 @@ fun QuickAddBottomSheet(
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End
@@ -250,13 +422,17 @@ fun QuickAddBottomSheet(
                     Button(
                         onClick = {
                             val amountMinor = MoneyFormatter.parseToMinor(amountText) ?: return@Button
-                            if (mode == "TRANSFER" && accounts.size >= 2) {
-                                val feeMinor = MoneyFormatter.parseToMinor(feeText) ?: 0L
-                                onSaveTransfer(accounts[0].id, accounts[1].id, amountMinor, feeMinor, notes)
+                            val sourceId = selectedAccountId ?: return@Button
+                            if (mode == "TRANSFER") {
+                                val targetId = destAccountId ?: return@Button
+                                if (targetId != sourceId) {
+                                    val feeMinor = MoneyFormatter.parseToMinor(feeText) ?: 0L
+                                    onSaveTransfer(sourceId, targetId, amountMinor, feeMinor, notes)
+                                }
                             } else {
                                 val dir = if (mode == "INCOME") TransactionDirection.IN else TransactionDirection.OUT
                                 val type = if (mode == "INCOME") TransactionType.OTHER else TransactionType.PURCHASE
-                                onSaveTransaction(accounts[0].id, type, dir, amountMinor, null, notes, notes)
+                                onSaveTransaction(sourceId, type, dir, amountMinor, selectedCategoryId, notes, notes)
                             }
                         }
                     ) {
