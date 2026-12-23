@@ -97,6 +97,38 @@ class SmsParserEngineTest {
     }
 
     @Test
+    fun promoAndMarketingMessages_mustBeRejected() {
+        val promo1 = RawMessageInput(
+            sender = "et money",
+            body = "هدية لحد 660 جنيه و رسوم ثابتة لما تحول أو تستقبل فلوس من محفظة etisalat money",
+            receivedAtMillis = sampleTime
+        )
+        val promo2 = RawMessageInput(
+            sender = "My etisalat",
+            body = "ادفع فواتيرك وأقساطك و وفر حتى 100 جنيه استخدم بروموكود DISCOUNT",
+            receivedAtMillis = sampleTime
+        )
+        assertFalse(engine.parse(promo1).isFinancialTransaction)
+        assertFalse(engine.parse(promo2).isFinancialTransaction)
+    }
+
+    @Test
+    fun etisalatMoney_realTransfer_withFooterAd_parsesAccurately() {
+        val realTx = RawMessageInput(
+            sender = "et money",
+            body = "تم تحويل مبلغ 80.00 ج.م الى رقم 01205019507 بنجاح.\nرسوم التحويل 1.00 جنيه.\nرصيد محفظتك الحالى 4.91.\nاستخدم etisalat money هتكسب هدايا تانية كتير",
+            receivedAtMillis = sampleTime
+        )
+        val result = engine.parse(realTx)
+        assertTrue(result.isFinancialTransaction)
+        assertEquals(ProviderType.ETISALAT, result.provider)
+        assertEquals(8000L, result.amountMinor)
+        assertEquals(100L, result.feeMinor)
+        assertEquals(491L, result.balanceAfterMinor)
+        assertEquals("01205019507", result.counterpartyIdentifier)
+    }
+
+    @Test
     fun duplicateMessage_producesIdenticalFingerprint() {
         val msg1 = RawMessageInput("VF-Cash", "تم تحويل 100 ج.م", sampleTime)
         val msg2 = RawMessageInput("VF-Cash", "تم تحويل 100 ج.م", sampleTime + 5_000L)

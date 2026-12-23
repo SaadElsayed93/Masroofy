@@ -30,6 +30,17 @@ class SmsParserEngine(
             )
         }
 
+        // Strict guard: never parse marketing/promotional ads or airtime-loan messages as wallet transactions
+        if (MessageNormalizer.isPromoOrNonWalletMessage(normalized.normalizedBody)) {
+            return ParseResult(
+                isFinancialTransaction = false,
+                confidence = ParseConfidence.LOW,
+                recommendedReviewStatus = ReviewStatus.REJECTED,
+                warnings = listOf("Ignored promotional or non-wallet message"),
+                sourceFingerprint = fingerprint
+            )
+        }
+
         val parser = parsers.firstOrNull { it.canParse(normalized) }
             ?: return ParseResult(
                 isFinancialTransaction = false,

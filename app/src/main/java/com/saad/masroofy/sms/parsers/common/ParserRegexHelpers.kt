@@ -16,12 +16,12 @@ object ParserRegexHelpers {
     )
 
     private val balanceRegex = Regex(
-        """(?:رصيدك\s*(?:الحالي|المتبقي|الان|الآن|بعد\s*العملية|الجديد)?|الرصيد\s*(?:الحالي|المتبقي|المتاح|الجديد)?|avail(?:able)?\s*bal(?:ance)?|new\s*bal(?:ance)?|remaining\s*bal(?:ance)?|balance)\s*[:\-]?\s*(?:EGP|LE)?\s*($NUMBER_PATTERN)""",
+        """(?:رصيد\s*محفظتك\s*(?:الحالي|الحالى|المتبقي|الان|الآن)?|رصيدك\s*(?:الحالي|الحالى|المتبقي|الان|الآن|بعد\s*العملية|الجديد)?|الرصيد\s*(?:الحالي|الحالى|المتبقي|المتاح|الجديد)?|avail(?:able)?\s*bal(?:ance)?|new\s*bal(?:ance)?|remaining\s*bal(?:ance)?|balance)\s*[:\-]?\s*(?:EGP|LE)?\s*($NUMBER_PATTERN)""",
         RegexOption.IGNORE_CASE
     )
 
     private val feeRegex = Regex(
-        """(?:رسوم|مصاريف|عمولة|fee|fees)\s*[:\-]?\s*(?:EGP|LE)?\s*($NUMBER_PATTERN)""",
+        """(?:(?:رسوم|مصاريف|عمولة)(?:\s*(?:التحويل|السحب|الخدمة|العملية))?|fee|fees)\s*[:\-]?\s*(?:EGP|LE)?\s*($NUMBER_PATTERN)""",
         RegexOption.IGNORE_CASE
     )
 

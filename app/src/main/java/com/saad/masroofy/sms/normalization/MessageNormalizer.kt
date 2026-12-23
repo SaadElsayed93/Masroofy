@@ -18,6 +18,11 @@ object MessageNormalizer {
         Regex("""(كود\s*التحقق|رمز\s*التحقق|كود\s*التفعيل|كلمة\s*المرور\s*المؤقتة|لا\s*تشارك\s*هذا\s*الكود|الرقم\s*السري\s*المتغير)""")
     )
 
+    private val promoOrNonWalletPatterns = listOf(
+        Regex("""(فرصة\s*تكسب|هتكسب|هدايا\s*تانية|كاش\s*باك|بروموكود|promo\s*code|زور\s*اللينك|وفر\s*حتى|اشحن\s*أقوى|اودع\s*فلوسك|ادفع\s*فواتيرك|لما\s*تحول|استمتع\s*بها\s*قبل|أطلب\s*\*911|سلفني|شحن\s*رصيد|تجديد\s*الباقة|ميكسات|ميجابايتس)""", RegexOption.IGNORE_CASE),
+        Regex("""https?://""", RegexOption.IGNORE_CASE)
+    )
+
     fun normalize(input: RawMessageInput): NormalizedMessage {
         val normSender = normalizeText(input.sender).uppercase()
         val normBody = normalizeText(input.body)
@@ -46,6 +51,22 @@ object MessageNormalizer {
 
     fun isOtpOrSecurityMessage(normalizedBody: String): Boolean {
         return otpPatterns.any { it.containsMatchIn(normalizedBody) }
+    }
+
+    fun isPromoOrNonWalletMessage(normalizedBody: String): Boolean {
+        // If it contains a real executed transaction confirmation + balance/reference, don't reject just because of a footer ad!
+        val hasHardExecution = normalizedBody.contains("تم تحويل مبلغ") ||
+            normalizedBody.contains("تم استلام مبلغ") ||
+            normalizedBody.contains("تم سحب مبلغ") ||
+            normalizedBody.contains("تم إيداع مبلغ") ||
+            normalizedBody.contains("تم ايداع مبلغ") ||
+            normalizedBody.contains("رصيد محفظتك") ||
+            normalizedBody.contains("رصيدك الحالي") ||
+            normalizedBody.contains("رصيدك المتبقي") ||
+            normalizedBody.contains("Avail Balance", ignoreCase = true) ||
+            normalizedBody.contains("رقم العملية")
+        if (hasHardExecution) return false
+        return promoOrNonWalletPatterns.any { it.containsMatchIn(normalizedBody) }
     }
 
     /**

@@ -40,20 +40,23 @@ class EgyptianBankParser : FinancialMessageParser {
         val counterpartyName = ParserRegexHelpers.extractCounterpartyName(body)
 
         val (type, direction) = when {
-            body.contains("refund", ignoreCase = true) || body.contains("استرداد") || body.contains("إلغاء معاملة") ->
+            body.contains("refund", ignoreCase = true) || body.contains("تم استرداد") || body.contains("إلغاء معاملة") ->
                 TransactionType.REFUND to TransactionDirection.IN
-            body.contains("credited", ignoreCase = true) || body.contains("تم إضافة") || body.contains("تم اضافة") || body.contains("تم استلام") ->
+            body.contains("credited", ignoreCase = true) || body.contains("تم إضافة مبلغ") || body.contains("تم اضافة مبلغ") || body.contains("تم استلام") ->
                 TransactionType.TRANSFER to TransactionDirection.IN
-            body.contains("purchase", ignoreCase = true) || body.contains("شراء") || body.contains("خصم") || body.contains("debited", ignoreCase = true) ->
+            body.contains("purchase", ignoreCase = true) || body.contains("عملية شراء") || body.contains("تم خصم") || body.contains("debited", ignoreCase = true) ->
                 TransactionType.PURCHASE to TransactionDirection.OUT
-            body.contains("ATM", ignoreCase = true) || body.contains("سحب") ->
+            body.contains("ATM", ignoreCase = true) || body.contains("تم سحب") ->
                 TransactionType.CASH_WITHDRAWAL to TransactionDirection.OUT
-            body.contains("transfer", ignoreCase = true) || body.contains("تحويل") ->
+            body.contains("transferred", ignoreCase = true) || body.contains("تم تحويل مبلغ") || body.contains("تم تحويل") ->
                 TransactionType.TRANSFER to TransactionDirection.OUT
             else -> null to null
         }
 
-        if (amount == null || type == null || direction == null) {
+        // Require hard financial proof (balance after, reference number, or card ending) to eliminate promo spam
+        val hasHardProof = balanceAfter != null || ref != null || body.contains("ending", ignoreCase = true) || body.contains("بنجاح")
+
+        if (amount == null || type == null || direction == null || !hasHardProof) {
             return ParseResult(
                 isFinancialTransaction = false,
                 provider = detectedProvider,
