@@ -328,20 +328,10 @@ fun DashboardScreen(
                                 modifier = Modifier.padding(14.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(34.dp)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(brandColor.copy(alpha = 0.12f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.AccountBalance,
-                                        contentDescription = null,
-                                        tint = brandColor,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
+                                com.saad.masroofy.core.designsystem.ProviderLogoBadge(
+                                    providerName = summary.account.provider,
+                                    size = 34.dp
+                                )
                                 Text(
                                     text = summary.account.name,
                                     style = MaterialTheme.typography.titleMedium,
@@ -410,7 +400,9 @@ fun DashboardScreen(
                     isIn -> "+"
                     else -> "-"
                 }
-                val accName = accountMap[tx.accountId]?.account?.name ?: ""
+                val acc = accountMap[tx.accountId]?.account
+                val accName = acc?.name ?: ""
+                val brandColor = com.saad.masroofy.core.designsystem.ProviderBranding.accentColor(acc?.provider)
                 val contactName = com.saad.masroofy.core.common.ContactsHelper.lookupContactName(context, tx.counterpartyIdentifier)
                 val titleText = contactName
                     ?: tx.counterpartyName
@@ -435,6 +427,7 @@ fun DashboardScreen(
                         .fillMaxWidth()
                         .clickable { onTransactionClick(tx) },
                     shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, brandColor.copy(alpha = 0.35f)),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Row(
@@ -448,14 +441,9 @@ fun DashboardScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.weight(1f)
                         ) {
-                            Icon(
-                                imageVector = when {
-                                    isInternalTransfer -> Icons.Rounded.SwapHoriz
-                                    isIn -> Icons.Rounded.SouthWest
-                                    else -> Icons.Rounded.NorthEast
-                                },
-                                contentDescription = null,
-                                tint = amountColor
+                            com.saad.masroofy.core.designsystem.ProviderLogoBadge(
+                                providerName = acc?.provider,
+                                size = 34.dp
                             )
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {

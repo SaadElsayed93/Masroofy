@@ -178,20 +178,10 @@ fun AccountsScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(brandColor.copy(alpha = 0.12f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.AccountBalance,
-                                        contentDescription = null,
-                                        tint = brandColor,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
+                                com.saad.masroofy.core.designsystem.ProviderLogoBadge(
+                                    providerName = summary.account.provider,
+                                    size = 40.dp
+                                )
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(summary.account.name, style = MaterialTheme.typography.titleMedium)

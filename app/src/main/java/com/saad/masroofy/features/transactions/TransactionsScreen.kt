@@ -1,5 +1,6 @@
 package com.saad.masroofy.features.transactions
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -225,13 +226,16 @@ fun TransactionsScreen(
                     else -> "-"
                 }
                 val catName = categoryMap[tx.categoryId]?.nameAr
-                val accName = accountMap[tx.accountId]?.name ?: ""
+                val acc = accountMap[tx.accountId]
+                val accName = acc?.name ?: ""
+                val brandColor = com.saad.masroofy.core.designsystem.ProviderBranding.accentColor(acc?.provider)
 
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { onTransactionClick(tx) },
                     shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, brandColor.copy(alpha = 0.35f)),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Row(
@@ -245,14 +249,9 @@ fun TransactionsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.weight(1f)
                         ) {
-                            Icon(
-                                imageVector = when {
-                                    isInternalTransfer -> Icons.Rounded.SwapHoriz
-                                    isIn -> Icons.Rounded.SouthWest
-                                    else -> Icons.Rounded.NorthEast
-                                },
-                                contentDescription = null,
-                                tint = color
+                            com.saad.masroofy.core.designsystem.ProviderLogoBadge(
+                                providerName = acc?.provider,
+                                size = 34.dp
                             )
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
