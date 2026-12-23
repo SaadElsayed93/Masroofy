@@ -18,7 +18,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.input.KeyboardType
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -189,7 +195,17 @@ fun TransactionsScreen(
                 }
             }
         } else {
-            items(filtered, key = { it.id }) { tx ->
+            val groupedByDay = filtered.groupBy { tx -> formatDayHeader(tx.occurredAt) }
+            groupedByDay.forEach { (dayLabel, dayTransactions) ->
+                item(key = "day_$dayLabel") {
+                    Text(
+                        text = dayLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 6.dp)
+                    )
+                }
+                items(dayTransactions, key = { it.id }) { tx ->
                 val isVoided = tx.reviewStatus == ReviewStatus.VOIDED.name
                 val isInternalTransfer = tx.transferGroupId != null
                 val isIn = tx.direction == TransactionDirection.IN.name
@@ -269,6 +285,7 @@ fun TransactionsScreen(
                             }
                         }
                     }
+                }
                 }
             }
         }
@@ -407,8 +424,9 @@ fun QuickAddBottomSheet(
 
                 OutlinedTextField(
                     value = amountText,
-                    onValueChange = { amountText = it },
+                    onValueChange = { if (it.all { ch -> ch.isDigit() || ch == '.' }) amountText = it },
                     label = { Text("المبلغ (ج.م)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
@@ -416,8 +434,9 @@ fun QuickAddBottomSheet(
                 if (mode == "TRANSFER") {
                     OutlinedTextField(
                         value = feeText,
-                        onValueChange = { feeText = it },
+                        onValueChange = { if (it.all { ch -> ch.isDigit() || ch == '.' }) feeText = it },
                         label = { Text("رسوم التحويل (اختياري)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
                     )
@@ -459,5 +478,18 @@ fun QuickAddBottomSheet(
             }
             Spacer(modifier = Modifier.height(16.dp))
         }
+    }
+}
+
+private fun formatDayHeader(millis: Long): String {
+    val txCal = Calendar.getInstance().apply { timeInMillis = millis }
+    val today = Calendar.getInstance()
+    val yesterday = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }
+    return when {
+        txCal.get(Calendar.YEAR) == today.get(Calendar.YEAR) &&
+            txCal.get(Calendar.DAY_OF_YEAR) == today.get(Calendar.DAY_OF_YEAR) -> "اليوم"
+        txCal.get(Calendar.YEAR) == yesterday.get(Calendar.YEAR) &&
+            txCal.get(Calendar.DAY_OF_YEAR) == yesterday.get(Calendar.DAY_OF_YEAR) -> "أمس"
+        else -> SimpleDateFormat("dd MMMM yyyy", Locale("ar")).format(Date(millis))
     }
 }

@@ -7,16 +7,27 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.saad.masroofy.data.local.entities.CategoryEntity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -34,16 +45,21 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun TransactionDetailSheet(
     transaction: TransactionEntity,
     accountName: String,
     categoryName: String?,
+    categories: List<CategoryEntity> = emptyList(),
     onDismiss: () -> Unit,
+    onUpdateDetails: (newCategoryId: String?, newNotes: String?) -> Unit = { _, _ -> },
     onVoid: () -> Unit,
     onDelete: () -> Unit
 ) {
+    var isEditing by remember { mutableStateOf(false) }
+    var editedCategoryId by remember(transaction.id) { mutableStateOf(transaction.categoryId) }
+    var editedNotes by remember(transaction.id) { mutableStateOf(transaction.notes.orEmpty()) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val contactName = remember(transaction.counterpartyIdentifier) {
         com.saad.masroofy.core.common.ContactsHelper.lookupContactName(context, transaction.counterpartyIdentifier)
@@ -77,6 +93,7 @@ fun TransactionDetailSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -122,6 +139,41 @@ fun TransactionDetailSheet(
             transaction.notes?.let { DetailRow("ملاحظات", it) }
 
             Spacer(modifier = Modifier.height(6.dp))
+
+            if (isEditing) {
+                Text("تغيير الفئة:", style = MaterialTheme.typography.labelMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    categories.forEach { cat ->
+                        FilterChip(
+                            selected = editedCategoryId == cat.id,
+                            onClick = { editedCategoryId = cat.id },
+                            label = { Text(cat.nameAr, style = MaterialTheme.typography.labelSmall) }
+                        )
+                    }
+                }
+                OutlinedTextField(
+                    value = editedNotes,
+                    onValueChange = { editedNotes = it },
+                    label = { Text("ملاحظات") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+                Button(
+                    onClick = {
+                        onUpdateDetails(editedCategoryId, editedNotes.takeIf { it.isNotBlank() })
+                        isEditing = false
+                        onDismiss()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp)
+                ) { Text("حفظ التعديلات") }
+            } else {
+                OutlinedButton(
+                    onClick = { isEditing = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp)
+                ) { Text("تعديل الفئة أو الملاحظات") }
+            }
 
             if (!isVoided) {
                 OutlinedButton(

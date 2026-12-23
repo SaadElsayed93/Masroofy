@@ -108,7 +108,7 @@ fun SmsDiscoverySheet(
                     onClick = {
                         if (hasPermission) startScan()
                         else permissionLauncher.launch(
-                            arrayOf(Manifest.permission.READ_SMS, Manifest.permission.READ_CONTACTS)
+                            arrayOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_CONTACTS)
                         )
                     },
                     modifier = Modifier.fillMaxWidth(),

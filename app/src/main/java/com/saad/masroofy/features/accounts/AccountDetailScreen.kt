@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.Balance
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Dialpad
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.MergeType
 import androidx.compose.ui.text.input.KeyboardType
 import com.saad.masroofy.data.local.entities.FinancialAccountEntity
@@ -70,6 +71,7 @@ fun AccountDetailScreen(
     onAdjustBalance: (diffMinor: Long, direction: TransactionDirection) -> Unit,
     onLogBalanceInquiry: () -> Unit,
     onMergeIntoAccount: (targetAccount: FinancialAccountEntity) -> Unit = {},
+    onEditAccount: (newName: String, newMasked: String?) -> Unit = { _, _ -> },
     onTransactionClick: (TransactionEntity) -> Unit = {},
     onDeleteAccount: () -> Unit = {},
     onArchiveAccount: () -> Unit
@@ -78,6 +80,7 @@ fun AccountDetailScreen(
     var showArchiveDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showMergeDialog by remember { mutableStateOf(false) }
+    var showEditDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val account = summary.account
     val typeLabel = AccountType.valueOf(account.accountType).labelAr
@@ -116,6 +119,9 @@ fun AccountDetailScreen(
                     }
                 }
                 Row {
+                    IconButton(onClick = { showEditDialog = true }) {
+                        Icon(Icons.Rounded.Edit, contentDescription = "تعديل الحساب")
+                    }
                     IconButton(onClick = { showArchiveDialog = true }) {
                         Icon(Icons.Rounded.Archive, contentDescription = "أرشفة الحساب", tint = VoidedGray)
                     }
@@ -364,6 +370,42 @@ fun AccountDetailScreen(
             confirmButton = {},
             dismissButton = {
                 TextButton(onClick = { showMergeDialog = false }) { Text("إلغاء") }
+            }
+        )
+    }
+
+    if (showEditDialog) {
+        var editName by remember(account.id) { mutableStateOf(account.name) }
+        var editMasked by remember(account.id) { mutableStateOf(account.maskedIdentifier.orEmpty()) }
+        AlertDialog(
+            onDismissRequest = { showEditDialog = false },
+            title = { Text("تعديل بيانات الحساب") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = editName,
+                        onValueChange = { editName = it },
+                        label = { Text("اسم الحساب") },
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = editMasked,
+                        onValueChange = { editMasked = it },
+                        label = { Text("آخر 4 أرقام / المعرّف (اختياري)") },
+                        singleLine = true
+                    )
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    if (editName.isNotBlank()) {
+                        onEditAccount(editName, editMasked.takeIf { it.isNotBlank() })
+                        showEditDialog = false
+                    }
+                }) { Text("حفظ") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEditDialog = false }) { Text("إلغاء") }
             }
         )
     }

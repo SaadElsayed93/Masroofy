@@ -221,6 +221,11 @@ private fun MasroofyRoot(
                                 selectedAccountId = target.id
                             }
                         },
+                        onEditAccount = { newName, newMasked ->
+                            scope.launch {
+                                repository.updateAccountInfo(activeSummary.account, newName, newMasked)
+                            }
+                        },
                         onTransactionClick = { tx -> selectedTransaction = tx },
                         onDeleteAccount = {
                             scope.launch {
@@ -307,7 +312,11 @@ private fun MasroofyRoot(
             transaction = tx,
             accountName = accName,
             categoryName = catName,
+            categories = categories,
             onDismiss = { selectedTransaction = null },
+            onUpdateDetails = { newCatId, newNotes ->
+                scope.launch { repository.updateTransactionDetails(tx, newCatId, newNotes) }
+            },
             onVoid = { scope.launch { repository.voidTransaction(tx.id) } },
             onDelete = { scope.launch { repository.deleteManualTransaction(tx.id) } }
         )
@@ -345,16 +354,25 @@ private fun MasroofyRoot(
                         }
                         candidate.previews.forEach { prev ->
                             val tx = prev.parseResult
+                            val txType = tx.transactionType ?: TransactionType.OTHER
+                            val txDir = tx.direction ?: com.saad.masroofy.domain.model.TransactionDirection.OUT
+                            val autoCat = com.saad.masroofy.domain.usecase.AutoCategorizer.suggestCategoryId(
+                                type = txType,
+                                direction = txDir,
+                                counterpartyName = tx.counterpartyName,
+                                notes = tx.referenceNumber
+                            )
                             val saved = repository.importParsedTransaction(
                                 accountId = accountId,
-                                type = tx.transactionType ?: TransactionType.OTHER,
-                                direction = tx.direction ?: com.saad.masroofy.domain.model.TransactionDirection.OUT,
+                                type = txType,
+                                direction = txDir,
                                 amountMinor = tx.amountMinor ?: 0L,
                                 occurredAtMillis = prev.receivedAtMillis,
                                 counterpartyName = tx.counterpartyName,
                                 counterpartyIdentifier = tx.counterpartyIdentifier,
                                 referenceNumber = tx.referenceNumber,
                                 balanceAfterMinor = tx.balanceAfterMinor,
+                                categoryId = autoCat,
                                 fingerprint = tx.sourceFingerprint,
                                 notes = tx.referenceNumber?.let { "مرجع: $it" }
                             )

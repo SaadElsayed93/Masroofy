@@ -98,6 +98,7 @@ fun OnboardingScreen(
                 permissionsLauncher.launch(
                     arrayOf(
                         Manifest.permission.READ_SMS,
+                        Manifest.permission.RECEIVE_SMS,
                         Manifest.permission.READ_CONTACTS
                     )
                 )

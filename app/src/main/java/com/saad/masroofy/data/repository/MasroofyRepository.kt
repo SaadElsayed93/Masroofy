@@ -54,6 +54,34 @@ class MasroofyRepository(private val db: MasroofyDatabase) {
 
     suspend fun archiveAccount(id: String) = accountDao.archive(id)
 
+    suspend fun updateAccountInfo(
+        account: FinancialAccountEntity,
+        newName: String,
+        newMaskedIdentifier: String?
+    ) {
+        accountDao.update(
+            account.copy(
+                name = newName.trim(),
+                maskedIdentifier = newMaskedIdentifier?.takeIf { it.isNotBlank() },
+                updatedAt = System.currentTimeMillis()
+            )
+        )
+    }
+
+    suspend fun updateTransactionDetails(
+        transaction: TransactionEntity,
+        newCategoryId: String?,
+        newNotes: String?
+    ) {
+        transactionDao.update(
+            transaction.copy(
+                categoryId = newCategoryId,
+                notes = newNotes?.takeIf { it.isNotBlank() },
+                updatedAt = System.currentTimeMillis()
+            )
+        )
+    }
+
     suspend fun deleteAccountPermanently(id: String) {
         transactionDao.deleteByAccount(id)
         accountDao.deleteById(id)
@@ -183,6 +211,7 @@ class MasroofyRepository(private val db: MasroofyDatabase) {
         counterpartyIdentifier: String?,
         referenceNumber: String?,
         balanceAfterMinor: Long?,
+        categoryId: String? = null,
         fingerprint: String?,
         notes: String?
     ): Boolean {
@@ -202,6 +231,7 @@ class MasroofyRepository(private val db: MasroofyDatabase) {
                 counterpartyIdentifier = counterpartyIdentifier,
                 referenceNumber = referenceNumber,
                 balanceAfterMinor = balanceAfterMinor,
+                categoryId = categoryId,
                 source = TransactionSource.SMS_IMPORT.name,
                 reviewStatus = ReviewStatus.CONFIRMED.name,
                 sourceFingerprint = fingerprint,

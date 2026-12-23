@@ -328,7 +328,7 @@ fun DashboardScreen(
                                 Icon(
                                     Icons.Rounded.AccountBalance,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = com.saad.masroofy.core.designsystem.ProviderBranding.accentColor(summary.account.provider),
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Text(
