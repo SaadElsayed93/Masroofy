@@ -4,12 +4,15 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.saad.masroofy.data.local.dao.AccountDao
 import com.saad.masroofy.data.local.dao.CategoryDao
+import com.saad.masroofy.data.local.dao.SyncQueueDao
 import com.saad.masroofy.data.local.dao.TransactionDao
 import com.saad.masroofy.data.local.entities.CategoryEntity
 import com.saad.masroofy.data.local.entities.FinancialAccountEntity
+import com.saad.masroofy.data.local.entities.SyncQueueEntity
 import com.saad.masroofy.data.local.entities.TransactionEntity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -19,19 +22,46 @@ import kotlinx.coroutines.launch
     entities = [
         FinancialAccountEntity::class,
         TransactionEntity::class,
-        CategoryEntity::class
+        CategoryEntity::class,
+        SyncQueueEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 abstract class MasroofyDatabase : RoomDatabase() {
     abstract fun accountDao(): AccountDao
     abstract fun transactionDao(): TransactionDao
     abstract fun categoryDao(): CategoryDao
+    abstract fun syncQueueDao(): SyncQueueDao
 
     companion object {
         @Volatile
         private var INSTANCE: MasroofyDatabase? = null
+
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `sync_queue` (
+                        `id` TEXT NOT NULL,
+                        `entityType` TEXT NOT NULL,
+                        `entityId` TEXT NOT NULL,
+                        `operation` TEXT NOT NULL,
+                        `payloadJson` TEXT NOT NULL,
+                        `idempotencyKey` TEXT NOT NULL,
+                        `status` TEXT NOT NULL,
+                        `retryCount` INTEGER NOT NULL,
+                        `lastError` TEXT,
+                        `createdAt` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_sync_queue_status` ON `sync_queue` (`status`)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_sync_queue_idempotencyKey` ON `sync_queue` (`idempotencyKey`)")
+            }
+        }
 
         val DEFAULT_CATEGORIES = listOf(
             CategoryEntity("cat_food", "طعام وبقالة", "EXPENSE", "restaurant"),
@@ -53,7 +83,8 @@ abstract class MasroofyDatabase : RoomDatabase() {
                     context.applicationContext,
                     MasroofyDatabase::class.java,
                     "masroofy.db"
-                ).addCallback(object : Callback() {
+                ).addMigrations(MIGRATION_1_2)
+                    .addCallback(object : Callback() {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         super.onCreate(db)
                         CoroutineScope(Dispatchers.IO).launch {
