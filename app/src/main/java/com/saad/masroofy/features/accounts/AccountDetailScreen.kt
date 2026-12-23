@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.Balance
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -54,9 +55,11 @@ fun AccountDetailScreen(
     transactions: List<TransactionEntity>,
     privacyMode: Boolean,
     onBack: () -> Unit,
-    onAdjustBalance: (diffMinor: Long, direction: TransactionDirection) -> Unit
+    onAdjustBalance: (diffMinor: Long, direction: TransactionDirection) -> Unit,
+    onArchiveAccount: () -> Unit
 ) {
     var showAdjustDialog by remember { mutableStateOf(false) }
+    var showArchiveDialog by remember { mutableStateOf(false) }
     val account = summary.account
     val typeLabel = AccountType.valueOf(account.accountType).labelAr
 
@@ -71,18 +74,24 @@ fun AccountDetailScreen(
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "رجوع")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "رجوع")
+                    }
+                    Column {
+                        Text(account.name, style = MaterialTheme.typography.headlineMedium)
+                        Text(
+                            text = "$typeLabel${account.maskedIdentifier?.let { " · •••• $it" } ?: ""}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
-                Column {
-                    Text(account.name, style = MaterialTheme.typography.headlineMedium)
-                    Text(
-                        text = "$typeLabel${account.maskedIdentifier?.let { " · $it" } ?: ""}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                IconButton(onClick = { showArchiveDialog = true }) {
+                    Icon(Icons.Rounded.Archive, contentDescription = "أرشفة الحساب", tint = VoidedGray)
                 }
             }
         }
@@ -233,6 +242,23 @@ fun AccountDetailScreen(
                 }
             }
         }
+    }
+
+    if (showArchiveDialog) {
+        AlertDialog(
+            onDismissRequest = { showArchiveDialog = false },
+            title = { Text("أرشفة الحساب") },
+            text = { Text("سيتم إخفاء الحساب من القائمة النشطة مع الاحتفاظ بسجل معاملاته.") },
+            confirmButton = {
+                Button(onClick = {
+                    showArchiveDialog = false
+                    onArchiveAccount()
+                }) { Text("أرشفة") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showArchiveDialog = false }) { Text("إلغاء") }
+            }
+        )
     }
 
     if (showAdjustDialog) {

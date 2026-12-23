@@ -152,6 +152,12 @@ private fun MasroofyRoot(
                                     notes = "تسوية الرصيد المحسوب ليطابق الرصيد الفعلي"
                                 )
                             }
+                        },
+                        onArchiveAccount = {
+                            scope.launch {
+                                repository.archiveAccount(activeSummary.account.id)
+                                selectedAccountId = null
+                            }
                         }
                     )
                 } else {
@@ -160,9 +166,9 @@ private fun MasroofyRoot(
                         summaries = accountSummaries,
                         privacyMode = privacyMode,
                         onAccountClick = { id -> selectedAccountId = id },
-                        onAddAccount = { name, provider, type, openingMinor, masked ->
+                        onAddAccount = { name, provider, type, openingMinor, masked, creditLimit ->
                             scope.launch {
-                                repository.addAccount(name, provider, type, openingMinor, masked)
+                                repository.addAccount(name, provider, type, openingMinor, masked, creditLimit)
                             }
                         }
                     )

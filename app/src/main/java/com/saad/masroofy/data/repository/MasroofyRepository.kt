@@ -50,6 +50,8 @@ class MasroofyRepository(private val db: MasroofyDatabase) {
         )
     }
 
+    suspend fun archiveAccount(id: String) = accountDao.archive(id)
+
     suspend fun addTransaction(
         accountId: String,
         type: TransactionType,
