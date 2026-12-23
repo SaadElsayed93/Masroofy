@@ -3,23 +3,25 @@ package com.saad.masroofy.sms.parsers.common
 import com.saad.masroofy.domain.money.MoneyFormatter
 
 object ParserRegexHelpers {
+    private const val NUMBER_PATTERN = """(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?"""
+
     private val amountWithCurrency = Regex(
-        """(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)\s*(?:EGP|LE|L\.E\.?|ج\.?م\.?|جنيه|جم)""",
+        """($NUMBER_PATTERN)\s*(?:EGP|LE|L\.E\.?|ج\.?م\.?|جنيه|جم)""",
         RegexOption.IGNORE_CASE
     )
 
     private val currencyBeforeAmount = Regex(
-        """(?:EGP|LE|L\.E\.?)\s*(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)""",
+        """(?:EGP|LE|L\.E\.?)\s*($NUMBER_PATTERN)""",
         RegexOption.IGNORE_CASE
     )
 
     private val balanceRegex = Regex(
-        """(?:رصيدك\s*(?:الحالي|المتبقي|بعد\s*العملية)?|الرصيد\s*(?:الحالي|المتبقي)?|avail(?:able)?\s*bal(?:ance)?|balance)\s*[:\-]?\s*(?:EGP|LE)?\s*(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)""",
+        """(?:رصيدك\s*(?:الحالي|المتبقي|بعد\s*العملية)?|الرصيد\s*(?:الحالي|المتبقي)?|avail(?:able)?\s*bal(?:ance)?|balance)\s*[:\-]?\s*(?:EGP|LE)?\s*($NUMBER_PATTERN)""",
         RegexOption.IGNORE_CASE
     )
 
     private val feeRegex = Regex(
-        """(?:رسوم|مصاريف|عمولة|fee|fees)\s*[:\-]?\s*(?:EGP|LE)?\s*(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)""",
+        """(?:رسوم|مصاريف|عمولة|fee|fees)\s*[:\-]?\s*(?:EGP|LE)?\s*($NUMBER_PATTERN)""",
         RegexOption.IGNORE_CASE
     )
 
