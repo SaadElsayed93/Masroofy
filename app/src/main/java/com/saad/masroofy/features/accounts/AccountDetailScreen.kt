@@ -18,6 +18,8 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.Balance
 import androidx.compose.material.icons.rounded.Dialpad
+import androidx.compose.material.icons.rounded.MergeType
+import com.saad.masroofy.data.local.entities.FinancialAccountEntity
 import androidx.compose.ui.platform.LocalContext
 import com.saad.masroofy.domain.model.ProviderType
 import androidx.compose.material3.AlertDialog
@@ -57,15 +59,18 @@ import com.saad.masroofy.domain.usecase.AccountBalanceSummary
 fun AccountDetailScreen(
     modifier: Modifier = Modifier,
     summary: AccountBalanceSummary,
+    otherAccounts: List<FinancialAccountEntity> = emptyList(),
     transactions: List<TransactionEntity>,
     privacyMode: Boolean,
     onBack: () -> Unit,
     onAdjustBalance: (diffMinor: Long, direction: TransactionDirection) -> Unit,
     onLogBalanceInquiry: () -> Unit,
+    onMergeIntoAccount: (targetAccount: FinancialAccountEntity) -> Unit = {},
     onArchiveAccount: () -> Unit
 ) {
     var showAdjustDialog by remember { mutableStateOf(false) }
     var showArchiveDialog by remember { mutableStateOf(false) }
+    var showMergeDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val account = summary.account
     val typeLabel = AccountType.valueOf(account.accountType).labelAr
@@ -208,6 +213,16 @@ fun AccountDetailScreen(
                     Icon(Icons.Rounded.Balance, contentDescription = null)
                     Text("  تسوية الرصيد")
                 }
+                if (otherAccounts.isNotEmpty()) {
+                    OutlinedButton(
+                        onClick = { showMergeDialog = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Icon(Icons.Rounded.MergeType, contentDescription = null)
+                        Text("  دمج / ربط مع حساب آخر")
+                    }
+                }
                 if (ussdCode != null) {
                     Button(
                         onClick = {
@@ -300,6 +315,37 @@ fun AccountDetailScreen(
                 }
             }
         }
+    }
+
+    if (showMergeDialog) {
+        AlertDialog(
+            onDismissRequest = { showMergeDialog = false },
+            title = { Text("دمج مع حساب آخر") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "اختر الحساب الرئيسي لدمج (${account.name}) بداخله. ستُنقل كل المعاملات ويُحفظ الرقم كـ Alias للمستقبل:",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    otherAccounts.forEach { target ->
+                        OutlinedButton(
+                            onClick = {
+                                showMergeDialog = false
+                                onMergeIntoAccount(target)
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(target.name)
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { showMergeDialog = false }) { Text("إلغاء") }
+            }
+        )
     }
 
     if (showArchiveDialog) {

@@ -34,6 +34,13 @@ interface TransactionDao {
     @Query("DELETE FROM transactions WHERE id = :id AND source = 'MANUAL'")
     suspend fun deleteManualById(id: String)
 
+    @Query("UPDATE transactions SET accountId = :targetAccountId, updatedAt = :updatedAt WHERE accountId = :sourceAccountId")
+    suspend fun moveTransactionsToAccount(
+        sourceAccountId: String,
+        targetAccountId: String,
+        updatedAt: Long = System.currentTimeMillis()
+    )
+
     @Query("DELETE FROM transactions")
     suspend fun deleteAll()
 }

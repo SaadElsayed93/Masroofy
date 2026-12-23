@@ -173,6 +173,7 @@ private fun MasroofyRoot(
                     AccountDetailScreen(
                         modifier = contentModifier,
                         summary = activeSummary,
+                        otherAccounts = accounts.filter { it.id != activeSummary.account.id && !it.isArchived },
                         transactions = transactions.filter { it.accountId == activeSummary.account.id },
                         privacyMode = privacyMode,
                         onBack = { selectedAccountId = null },
@@ -200,6 +201,12 @@ private fun MasroofyRoot(
                                     counterpartyName = "استعلام عن الرصيد",
                                     notes = "تم إجراء استعلام عن الرصيد عبر USSD"
                                 )
+                            }
+                        },
+                        onMergeIntoAccount = { target ->
+                            scope.launch {
+                                repository.mergeAccounts(activeSummary.account, target)
+                                selectedAccountId = target.id
                             }
                         },
                         onArchiveAccount = {
@@ -281,11 +288,15 @@ private fun MasroofyRoot(
                     var createdAccounts = 0
                     var importedCount = 0
                     selectedCandidates.forEach { candidate ->
-                        // Reuse existing active account for the same (provider, maskedIdentifier) instead of creating duplicates!
-                        val existingAccount = accounts.firstOrNull {
-                            !it.isArchived &&
-                                it.provider == candidate.provider.name &&
-                                it.maskedIdentifier == candidate.maskedIdentifier
+                        // Reuse existing active account for the same provider & matching maskedIdentifier alias
+                        val candidateAliases = candidate.maskedIdentifier
+                            ?.split(",")?.map { it.trim() }?.filter { it.isNotBlank() }.orEmpty()
+                        val existingAccount = accounts.firstOrNull { acc ->
+                            if (acc.isArchived || acc.provider != candidate.provider.name) return@firstOrNull false
+                            val accAliases = acc.maskedIdentifier
+                                ?.split(",")?.map { it.trim() }?.filter { it.isNotBlank() }.orEmpty()
+                            (candidateAliases.isEmpty() && accAliases.isEmpty()) ||
+                                candidateAliases.any { it in accAliases }
                         }
                         val accountId = if (existingAccount != null) {
                             existingAccount.id

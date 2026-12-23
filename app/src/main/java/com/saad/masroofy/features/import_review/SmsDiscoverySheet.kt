@@ -68,6 +68,7 @@ fun SmsDiscoverySheet(
     var hasScanned by remember { mutableStateOf(false) }
     var candidates by remember { mutableStateOf<List<DiscoveredAccountCandidate>>(emptyList()) }
     var editingIndex by remember { mutableStateOf<Int?>(null) }
+    var mergingIndex by remember { mutableStateOf<Int?>(null) }
     var expandedIndex by remember { mutableStateOf<Int?>(null) }
 
     fun startScan() {
@@ -189,10 +190,17 @@ fun SmsDiscoverySheet(
                                     }
                                 }
 
-                                TextButton(
-                                    onClick = { expandedIndex = if (isExpanded) null else index }
-                                ) {
-                                    Text(if (isExpanded) "إخفاء الرسائل" else "عرض رسائل المحفظة (${item.previews.size})")
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    TextButton(
+                                        onClick = { expandedIndex = if (isExpanded) null else index }
+                                    ) {
+                                        Text(if (isExpanded) "إخفاء الرسائل" else "عرض الرسائل (${item.previews.size})")
+                                    }
+                                    if (candidates.size > 1) {
+                                        TextButton(onClick = { mergingIndex = index }) {
+                                            Text("دمج مع حساب آخر")
+                                        }
+                                    }
                                 }
 
                                 if (isExpanded) {
@@ -242,6 +250,58 @@ fun SmsDiscoverySheet(
 
             Spacer(modifier = Modifier.height(16.dp))
         }
+    }
+
+    mergingIndex?.let { srcIdx ->
+        val src = candidates.getOrNull(srcIdx) ?: return@let
+        AlertDialog(
+            onDismissRequest = { mergingIndex = null },
+            title = { Text("دمج (${src.name}) مع حساب آخر") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("اختر الحساب الرئيسي ليتم دمج الرسائل والأرقام وأحدث رصيد معاً:", style = MaterialTheme.typography.bodyMedium)
+                    candidates.forEachIndexed { targetIdx, target ->
+                        if (targetIdx != srcIdx) {
+                            TextButton(
+                                onClick = {
+                                    val mergedPreviews = (target.previews + src.previews)
+                                        .sortedByDescending { it.receivedAtMillis }
+                                    val latestBal = mergedPreviews.firstOrNull { it.parseResult.balanceAfterMinor != null }
+                                        ?.parseResult?.balanceAfterMinor
+                                    val combinedMasked = listOfNotNull(target.maskedIdentifier, src.maskedIdentifier)
+                                        .flatMap { it.split(",") }
+                                        .map { it.trim() }
+                                        .filter { it.isNotBlank() }
+                                        .distinct()
+                                        .joinToString(", ")
+                                        .takeIf { it.isNotBlank() }
+                                    val updatedTarget = target.copy(
+                                        maskedIdentifier = combinedMasked,
+                                        latestReportedBalanceMinor = latestBal,
+                                        previews = mergedPreviews
+                                    )
+                                    candidates = candidates.mapIndexedNotNull { i, c ->
+                                        when (i) {
+                                            srcIdx -> null
+                                            targetIdx -> updatedTarget
+                                            else -> c
+                                        }
+                                    }
+                                    mergingIndex = null
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(target.name)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { mergingIndex = null }) { Text("إلغاء") }
+            }
+        )
     }
 
     editingIndex?.let { idx ->

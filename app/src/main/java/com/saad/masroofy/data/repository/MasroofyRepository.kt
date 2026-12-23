@@ -54,6 +54,27 @@ class MasroofyRepository(private val db: MasroofyDatabase) {
 
     suspend fun archiveAccount(id: String) = accountDao.archive(id)
 
+    /**
+     * Merges sourceAccount (e.g. Debit Card 8210) into targetAccount (e.g. Bank Account 1676):
+     * moves all transactions, combines masked identifiers as aliases ("1676, 8210"), and archives source.
+     */
+    suspend fun mergeAccounts(
+        source: FinancialAccountEntity,
+        target: FinancialAccountEntity
+    ) {
+        val now = System.currentTimeMillis()
+        transactionDao.moveTransactionsToAccount(source.id, target.id, now)
+        val combinedAliases = listOfNotNull(target.maskedIdentifier, source.maskedIdentifier)
+            .flatMap { it.split(",") }
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+            .distinct()
+            .joinToString(", ")
+            .takeIf { it.isNotBlank() }
+        accountDao.update(target.copy(maskedIdentifier = combinedAliases, updatedAt = now))
+        accountDao.archive(source.id, now)
+    }
+
     suspend fun addTransaction(
         accountId: String,
         type: TransactionType,
