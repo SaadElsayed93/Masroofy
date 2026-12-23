@@ -51,11 +51,13 @@ fun SettingsScreen(
     onAddCategory: (nameAr: String, kind: String) -> Unit,
     onUpdateCategory: (CategoryEntity, String) -> Unit,
     onExportCsv: () -> Unit,
-    onOpenSmsImport: () -> Unit
+    onOpenSmsImport: () -> Unit,
+    onClearAllData: () -> Unit
 ) {
     var showAddCategory by remember { mutableStateOf(false) }
     var editingCategory by remember { mutableStateOf<CategoryEntity?>(null) }
     var showSetPinDialog by remember { mutableStateOf(false) }
+    var showClearAllDialog by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = modifier
@@ -199,6 +201,16 @@ fun SettingsScreen(
         }
 
         item {
+            OutlinedButton(
+                onClick = { showClearAllDialog = true },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Text("مسح كل الحسابات والمعاملات (إعادة البدء)", color = MaterialTheme.colorScheme.error)
+            }
+        }
+
+        item {
             Text(
                 text = "مصروفي · الإصدار 1.0.0 — يعمل محلياً بدون صلاحيات SMS",
                 style = MaterialTheme.typography.labelSmall,
@@ -206,6 +218,23 @@ fun SettingsScreen(
                 modifier = Modifier.padding(top = 8.dp)
             )
         }
+    }
+
+    if (showClearAllDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearAllDialog = false },
+            title = { Text("مسح كل البيانات") },
+            text = { Text("سيتم مسح جميع الحسابات والمعاملات المسجلة محلياً لتبدأ من جديد وتعيد الاستيراد من الرسائل. هل أنت متأكد؟") },
+            confirmButton = {
+                Button(onClick = {
+                    showClearAllDialog = false
+                    onClearAllData()
+                }) { Text("مسح الكل") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearAllDialog = false }) { Text("إلغاء") }
+            }
+        )
     }
 
     if (showSetPinDialog) {

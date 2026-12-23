@@ -41,7 +41,8 @@ object SmsInboxScanner {
         maxMessages: Int = 1500
     ): List<DiscoveredAccountCandidate> = withContext(Dispatchers.IO) {
         val engine = SmsParserEngine()
-        val parsedByProvider = linkedMapOf<ProviderType, MutableList<DiscoveredSmsPreview>>()
+        // Group by (ProviderType, accountLast4) so multiple cards/accounts at the same bank stay separate!
+        val parsedByKey = linkedMapOf<Pair<ProviderType, String?>, MutableList<DiscoveredSmsPreview>>()
 
         val uri = Uri.parse("content://sms/inbox")
         val projection = arrayOf("address", "body", "date")
@@ -67,7 +68,8 @@ object SmsInboxScanner {
 
                 val result = engine.parse(RawMessageInput(sender, body, date))
                 if (result.isFinancialTransaction && result.provider != null && result.amountMinor != null) {
-                    parsedByProvider.getOrPut(result.provider) { mutableListOf() }.add(
+                    val key = result.provider to result.accountLast4
+                    parsedByKey.getOrPut(key) { mutableListOf() }.add(
                         DiscoveredSmsPreview(
                             sender = sender,
                             bodySnippet = body.trim().take(160),
@@ -79,27 +81,29 @@ object SmsInboxScanner {
             }
         }
 
-        parsedByProvider.map { (provider, previews) ->
-            val defaultType = when (provider) {
-                ProviderType.VODAFONE, ProviderType.ORANGE, ProviderType.ETISALAT, ProviderType.WE_PAY, ProviderType.TELDA -> AccountType.WALLET
-                ProviderType.OTHER -> AccountType.OTHER
+        parsedByKey.map { (key, previews) ->
+            val (provider, last4) = key
+            val defaultType = when {
+                provider in listOf(ProviderType.VODAFONE, ProviderType.ORANGE, ProviderType.ETISALAT, ProviderType.WE_PAY, ProviderType.TELDA) -> AccountType.WALLET
+                previews.any { it.bodySnippet.contains("Card", ignoreCase = true) || it.bodySnippet.contains("Meeza", ignoreCase = true) } -> AccountType.DEBIT_CARD
+                provider == ProviderType.OTHER -> AccountType.OTHER
                 else -> AccountType.BANK_ACCOUNT
             }
             val latestBalance = previews.firstOrNull { it.parseResult.balanceAfterMinor != null }
                 ?.parseResult?.balanceAfterMinor
 
-            // Compute net movement of imported transactions so we don't double-count against latestBalance
             val netMovement = previews.fold(0L) { acc, item ->
                 val amt = item.parseResult.amountMinor ?: 0L
                 if (item.parseResult.direction == TransactionDirection.IN) acc + amt else acc - amt
             }
             val backCalculatedOpening = latestBalance?.let { it - netMovement }
+            val displayName = if (last4 != null) "${provider.labelAr} •••• $last4" else provider.labelAr
 
             DiscoveredAccountCandidate(
                 provider = provider,
-                name = provider.labelAr,
+                name = displayName,
                 accountType = defaultType,
-                maskedIdentifier = null,
+                maskedIdentifier = last4,
                 openingBalanceMinor = backCalculatedOpening,
                 latestReportedBalanceMinor = latestBalance,
                 previews = previews,

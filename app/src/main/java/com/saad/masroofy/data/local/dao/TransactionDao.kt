@@ -33,4 +33,7 @@ interface TransactionDao {
 
     @Query("DELETE FROM transactions WHERE id = :id AND source = 'MANUAL'")
     suspend fun deleteManualById(id: String)
+
+    @Query("DELETE FROM transactions")
+    suspend fun deleteAll()
 }

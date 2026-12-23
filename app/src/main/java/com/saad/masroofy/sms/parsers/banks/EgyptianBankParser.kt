@@ -68,6 +68,7 @@ class EgyptianBankParser : FinancialMessageParser {
         val balanceAfter = ParserRegexHelpers.extractBalanceAfterMinor(body)
         val fee = ParserRegexHelpers.extractFeeMinor(body)
         val ref = ParserRegexHelpers.extractReference(body)
+        val last4 = ParserRegexHelpers.extractAccountLast4(body)
         val phone = ParserRegexHelpers.extractPhoneNumber(body)
         val counterpartyName = ParserRegexHelpers.extractCounterpartyName(body)
 
@@ -144,6 +145,7 @@ class EgyptianBankParser : FinancialMessageParser {
             counterpartyName = counterpartyName,
             counterpartyIdentifier = phone,
             referenceNumber = ref,
+            accountLast4 = last4,
             balanceAfterMinor = balanceAfter,
             feeMinor = fee,
             confidence = confidence,

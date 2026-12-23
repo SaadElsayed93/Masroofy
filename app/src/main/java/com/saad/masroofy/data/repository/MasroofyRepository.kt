@@ -191,6 +191,11 @@ class MasroofyRepository(private val db: MasroofyDatabase) {
 
     suspend fun deleteManualTransaction(id: String) = transactionDao.deleteManualById(id)
 
+    suspend fun clearAllAccountsAndTransactions() {
+        transactionDao.deleteAll()
+        accountDao.deleteAll()
+    }
+
     suspend fun addCategory(nameAr: String, kind: String, iconKey: String = "more_horiz") {
         categoryDao.upsert(
             CategoryEntity(

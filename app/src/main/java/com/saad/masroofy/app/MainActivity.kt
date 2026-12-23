@@ -257,7 +257,18 @@ private fun MasroofyRoot(
                     }
                     context.startActivity(Intent.createChooser(intent, "تصدير معاملات مصروفي (CSV)"))
                 },
-                onOpenSmsImport = { showSmsImport = true }
+                onOpenSmsImport = { showSmsImport = true },
+                onClearAllData = {
+                    scope.launch {
+                        repository.clearAllAccountsAndTransactions()
+                        balanceNotice = null
+                        android.widget.Toast.makeText(
+                            context,
+                            "تم مسح كل الحسابات والمعاملات — يمكنك البدء من جديد الآن",
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
             )
         }
     }
@@ -270,9 +281,11 @@ private fun MasroofyRoot(
                     var createdAccounts = 0
                     var importedCount = 0
                     selectedCandidates.forEach { candidate ->
-                        // Reuse existing active account for the same provider instead of creating duplicates!
+                        // Reuse existing active account for the same (provider, maskedIdentifier) instead of creating duplicates!
                         val existingAccount = accounts.firstOrNull {
-                            !it.isArchived && it.provider == candidate.provider.name
+                            !it.isArchived &&
+                                it.provider == candidate.provider.name &&
+                                it.maskedIdentifier == candidate.maskedIdentifier
                         }
                         val accountId = if (existingAccount != null) {
                             existingAccount.id

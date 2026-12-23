@@ -36,6 +36,7 @@ data class ParseResult(
     val counterpartyName: String? = null,
     val counterpartyIdentifier: String? = null,
     val referenceNumber: String? = null,
+    val accountLast4: String? = null,
     val balanceAfterMinor: Long? = null,
     val feeMinor: Long? = null,
     val confidence: ParseConfidence = ParseConfidence.LOW,

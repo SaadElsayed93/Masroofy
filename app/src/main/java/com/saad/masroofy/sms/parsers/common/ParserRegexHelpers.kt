@@ -16,7 +16,7 @@ object ParserRegexHelpers {
     )
 
     private val balanceRegex = Regex(
-        """(?:رصيد\s*محفظتك\s*(?:الحالي|الحالى|المتبقي|الان|الآن)?|رصيدك\s*(?:الحالي|الحالى|المتبقي|الان|الآن|بعد\s*العملية|الجديد)?|الرصيد\s*(?:الحالي|الحالى|المتبقي|المتاح|الجديد)?|avail(?:able)?\s*bal(?:ance)?|new\s*bal(?:ance)?|remaining\s*bal(?:ance)?|balance)\s*[:\-]?\s*(?:EGP|LE)?\s*($NUMBER_PATTERN)""",
+        """(?:رصيد\s*محفظتك\s*(?:الحالي|الحالى|المتبقي|الان|الآن)?|رصيدك\s*(?:الحالي|الحالى|المتبقي|الان|الآن|بعد\s*العملية|الجديد)?|الرصيد\s*(?:الحالي|الحالى|المتبقي|المتاح|الجديد)?|(?:your\s*)?avail(?:able)?\s*bal(?:ance)?\.?|new\s*bal(?:ance)?\.?|remaining\s*bal(?:ance)?\.?|balance)\s*[:\-]?\s*(?:EGP|LE)?\s*($NUMBER_PATTERN)""",
         RegexOption.IGNORE_CASE
     )
 
@@ -31,6 +31,21 @@ object ParserRegexHelpers {
     )
 
     private val phoneRegex = Regex("""\b(01[0125]\d{8})\b""")
+
+    private val accountLast4Patterns = listOf(
+        Regex("""\*{2,4}(\d{4})\b"""),
+        Regex("""(?:ending|card|acct|account)\s*(?:with|in|no\.?|#)?\s*\*{0,4}(\d{4})\b""", RegexOption.IGNORE_CASE),
+        Regex("""(?:from|on)\s+(\d{4})\s+on\s+\d{1,2}/\d{1,2}""", RegexOption.IGNORE_CASE),
+        Regex("""(?:آخرها|تنتهي\s*بـ?|رقمها)\s*\*{0,4}(\d{4})\b""")
+    )
+
+    fun extractAccountLast4(body: String): String? {
+        for (regex in accountLast4Patterns) {
+            val match = regex.find(body)?.groupValues?.getOrNull(1)
+            if (match != null) return match
+        }
+        return null
+    }
 
     private val counterpartyNamePatterns = listOf(
         Regex("""(?:at|from|to)\s+([A-Za-z][A-Za-z0-9 &.\-]{1,32})""", RegexOption.IGNORE_CASE),
