@@ -15,25 +15,28 @@ class EgyptianBankParser : FinancialMessageParser {
     override val parserId: String = "egyptian_bank_v2"
     override val version: Int = 2
 
+    /**
+     * Strictly identify provider from the SMS SENDER ID first!
+     * Never let an ATM bank name mentioned in the body (e.g. "سحب من ماكينة البنك الأهلي")
+     * hijack the actual wallet/bank that sent the SMS.
+     */
     private fun detectBankProvider(message: NormalizedMessage): ProviderType? {
         val s = message.normalizedSender
-        val b = message.normalizedBody
-        val combined = "$s $b"
         return when {
-            combined.contains("QNB", ignoreCase = true) || combined.contains("قطر الوطني") -> ProviderType.QNB
-            combined.contains("CIB", ignoreCase = true) || combined.contains("التجاري الدولي") -> ProviderType.CIB
-            combined.contains("NBE", ignoreCase = true) || combined.contains("الأهلي المصري") || s.contains("ALAHLY") -> ProviderType.NBE
-            combined.contains("BANQUEMISR", ignoreCase = true) || combined.contains("بنك مصر") || s == "BM" -> ProviderType.BANQUE_MISR
-            combined.contains("ALEXBANK", ignoreCase = true) || combined.contains("الإسكندرية") -> ProviderType.ALEXBANK
-            combined.contains("AAIB", ignoreCase = true) || combined.contains("العربي الأفريقي") -> ProviderType.AAIB
-            combined.contains("HSBC", ignoreCase = true) -> ProviderType.HSBC
-            combined.contains("FABMISR", ignoreCase = true) || combined.contains("أبوظبي الأول") -> ProviderType.FABMISR
-            combined.contains("ADIB", ignoreCase = true) || combined.contains("أبوظبي الإسلامي") -> ProviderType.ADIB
-            combined.contains("TELDA", ignoreCase = true) || combined.contains("تيلدا") -> ProviderType.TELDA
-            combined.contains("INSTAPAY", ignoreCase = true) || combined.contains("انستاباي") -> ProviderType.INSTAPAY
-            combined.contains("WE PAY", ignoreCase = true) || combined.contains("WEPAY", ignoreCase = true) -> ProviderType.WE_PAY
-            combined.contains("ORANGE", ignoreCase = true) || combined.contains("أورانج كاش") -> ProviderType.ORANGE
-            combined.contains("ETISALAT", ignoreCase = true) || combined.contains("اتصالات كاش") || s.contains("ET MONEY") || combined.contains("E&", ignoreCase = true) -> ProviderType.ETISALAT
+            s.contains("QNB") -> ProviderType.QNB
+            s.contains("CIB") -> ProviderType.CIB
+            s.contains("NBE") || s.contains("ALAHLY") -> ProviderType.NBE
+            s.contains("BANQUEMISR") || s == "BM" || s.contains("BM_ONLINE") -> ProviderType.BANQUE_MISR
+            s.contains("ALEXBANK") || s.contains("ALEX") -> ProviderType.ALEXBANK
+            s.contains("AAIB") -> ProviderType.AAIB
+            s.contains("HSBC") -> ProviderType.HSBC
+            s.contains("FABMISR") || s.contains("FAB") -> ProviderType.FABMISR
+            s.contains("ADIB") -> ProviderType.ADIB
+            s.contains("TELDA") -> ProviderType.TELDA
+            s.contains("INSTAPAY") -> ProviderType.INSTAPAY
+            s.contains("WE PAY") || s.contains("WEPAY") -> ProviderType.WE_PAY
+            s.contains("ORANGE") -> ProviderType.ORANGE
+            s.contains("ETISALAT") || s.contains("ET MONEY") || s.contains("E&") -> ProviderType.ETISALAT
             else -> null
         }
     }

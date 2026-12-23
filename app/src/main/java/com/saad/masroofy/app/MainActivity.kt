@@ -250,15 +250,25 @@ private fun MasroofyRoot(
             onDismiss = { showSmsDiscovery = false },
             onConfirmImport = { selectedCandidates ->
                 scope.launch {
+                    var createdAccounts = 0
                     var importedCount = 0
                     selectedCandidates.forEach { candidate ->
-                        val accountId = repository.addAccount(
-                            name = candidate.name,
-                            provider = candidate.provider,
-                            accountType = candidate.accountType,
-                            openingBalanceMinor = candidate.openingBalanceMinor,
-                            maskedIdentifier = candidate.maskedIdentifier
-                        )
+                        // Reuse existing active account for the same provider instead of creating duplicates!
+                        val existingAccount = accounts.firstOrNull {
+                            !it.isArchived && it.provider == candidate.provider.name
+                        }
+                        val accountId = if (existingAccount != null) {
+                            existingAccount.id
+                        } else {
+                            createdAccounts++
+                            repository.addAccount(
+                                name = candidate.name,
+                                provider = candidate.provider,
+                                accountType = candidate.accountType,
+                                openingBalanceMinor = candidate.openingBalanceMinor,
+                                maskedIdentifier = candidate.maskedIdentifier
+                            )
+                        }
                         candidate.previews.forEach { prev ->
                             val tx = prev.parseResult
                             val saved = repository.importParsedTransaction(
@@ -279,7 +289,7 @@ private fun MasroofyRoot(
                     }
                     android.widget.Toast.makeText(
                         context,
-                        "تمت إضافة ${selectedCandidates.size} حساب واستيراد $importedCount معاملة",
+                        "تمت إضافة $createdAccounts حساب جديد واستيراد $importedCount معاملة جديدة",
                         android.widget.Toast.LENGTH_LONG
                     ).show()
                 }

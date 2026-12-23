@@ -18,7 +18,7 @@ enum class ProviderType(val labelAr: String) {
     NBE("البنك الأهلي"),
     BANQUE_MISR("بنك مصر"),
     CIB("CIB"),
-    QNB("QNB الأهلي"),
+    QNB("QNB"),
     ALEXBANK("بنك الإسكندرية"),
     AAIB("العربي الأفريقي"),
     HSBC("HSBC"),
