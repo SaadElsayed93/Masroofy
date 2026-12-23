@@ -11,12 +11,27 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -27,8 +42,13 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     categories: List<CategoryEntity>,
     isDarkMode: Boolean,
-    onToggleDarkMode: (Boolean) -> Unit
+    onToggleDarkMode: (Boolean) -> Unit,
+    onAddCategory: (nameAr: String, kind: String) -> Unit,
+    onUpdateCategory: (CategoryEntity, String) -> Unit
 ) {
+    var showAddCategory by remember { mutableStateOf(false) }
+    var editingCategory by remember { mutableStateOf<CategoryEntity?>(null) }
+
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
@@ -67,7 +87,20 @@ fun SettingsScreen(
         }
 
         item {
-            Text("الفئات (${categories.size})", style = MaterialTheme.typography.titleLarge)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("الفئات (${categories.size})", style = MaterialTheme.typography.titleLarge)
+                OutlinedButton(
+                    onClick = { showAddCategory = true },
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(Icons.Rounded.Add, contentDescription = null)
+                    Text("إضافة فئة")
+                }
+            }
         }
 
         items(categories, key = { it.id }) { category ->
@@ -79,19 +112,27 @@ fun SettingsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(category.nameAr, style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        text = when (category.kind) {
-                            "INCOME" -> "دخل"
-                            "TRANSFER" -> "تحويل"
-                            else -> "مصروف"
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Column {
+                        Text(category.nameAr, style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            text = when (category.kind) {
+                                "INCOME" -> "دخل"
+                                "TRANSFER" -> "تحويل (نظام)"
+                                else -> "مصروف"
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (!category.isSystem) {
+                        IconButton(onClick = { editingCategory = category }) {
+                            Icon(Icons.Rounded.Edit, contentDescription = "تعديل الفئة")
+                        }
+                    }
                 }
             }
         }
@@ -104,5 +145,74 @@ fun SettingsScreen(
                 modifier = Modifier.padding(top = 8.dp)
             )
         }
+    }
+
+    if (showAddCategory) {
+        var name by remember { mutableStateOf("") }
+        var kind by remember { mutableStateOf("EXPENSE") }
+        AlertDialog(
+            onDismissRequest = { showAddCategory = false },
+            title = { Text("إضافة فئة جديدة") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = { Text("اسم الفئة") },
+                        singleLine = true
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = kind == "EXPENSE",
+                            onClick = { kind = "EXPENSE" },
+                            label = { Text("مصروف") }
+                        )
+                        FilterChip(
+                            selected = kind == "INCOME",
+                            onClick = { kind = "INCOME" },
+                            label = { Text("دخل") }
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    if (name.isNotBlank()) {
+                        onAddCategory(name, kind)
+                        showAddCategory = false
+                    }
+                }) { Text("حفظ") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAddCategory = false }) { Text("إلغاء") }
+            }
+        )
+    }
+
+    editingCategory?.let { cat ->
+        var newName by remember(cat.id) { mutableStateOf(cat.nameAr) }
+        AlertDialog(
+            onDismissRequest = { editingCategory = null },
+            title = { Text("تعديل اسم الفئة") },
+            text = {
+                OutlinedTextField(
+                    value = newName,
+                    onValueChange = { newName = it },
+                    label = { Text("الاسم الجديد") },
+                    singleLine = true
+                )
+            },
+            confirmButton = {
+                Button(onClick = {
+                    if (newName.isNotBlank()) {
+                        onUpdateCategory(cat, newName)
+                        editingCategory = null
+                    }
+                }) { Text("تحديث") }
+            },
+            dismissButton = {
+                TextButton(onClick = { editingCategory = null }) { Text("إلغاء") }
+            }
+        )
     }
 }

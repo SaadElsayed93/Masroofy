@@ -10,10 +10,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
+import com.saad.masroofy.R
 
 private val LightColorScheme = lightColorScheme(
     primary = Emerald600,
@@ -59,8 +61,12 @@ private val DarkColorScheme = darkColorScheme(
     onErrorContainer = Color(0xFFFECACA)
 )
 
-// Default FontFamily placeholder until Tajawal .ttf files are dropped in res/font/
-val MasroofyFontFamily: FontFamily = FontFamily.SansSerif
+val MasroofyFontFamily: FontFamily = FontFamily(
+    Font(R.font.tajawal_regular, FontWeight.Normal),
+    Font(R.font.tajawal_medium, FontWeight.Medium),
+    Font(R.font.tajawal_bold, FontWeight.SemiBold),
+    Font(R.font.tajawal_bold, FontWeight.Bold)
+)
 
 val MasroofyTypography = Typography(
     headlineLarge = TextStyle(

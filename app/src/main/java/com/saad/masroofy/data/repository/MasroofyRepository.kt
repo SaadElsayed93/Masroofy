@@ -157,4 +157,8 @@ class MasroofyRepository(private val db: MasroofyDatabase) {
             )
         )
     }
+
+    suspend fun updateCategoryName(category: CategoryEntity, newNameAr: String) {
+        categoryDao.upsert(category.copy(nameAr = newNameAr.trim()))
+    }
 }

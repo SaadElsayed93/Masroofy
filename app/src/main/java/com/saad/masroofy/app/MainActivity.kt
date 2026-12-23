@@ -192,7 +192,9 @@ private fun MasroofyRoot(
                 modifier = contentModifier,
                 categories = categories,
                 isDarkMode = isDarkMode,
-                onToggleDarkMode = onToggleDarkMode
+                onToggleDarkMode = onToggleDarkMode,
+                onAddCategory = { name, kind -> scope.launch { repository.addCategory(name, kind) } },
+                onUpdateCategory = { cat, newName -> scope.launch { repository.updateCategoryName(cat, newName) } }
             )
         }
     }
