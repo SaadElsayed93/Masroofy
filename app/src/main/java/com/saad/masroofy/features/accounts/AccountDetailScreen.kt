@@ -307,8 +307,14 @@ fun AccountDetailScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
+                            val contactName = com.saad.masroofy.core.common.ContactsHelper.lookupContactName(context, tx.counterpartyIdentifier)
+                            val titleText = contactName
+                                ?: tx.counterpartyName
+                                ?: tx.counterpartyIdentifier
+                                ?: tx.notes
+                                ?: TransactionType.valueOf(tx.type).labelAr
                             Text(
-                                text = tx.counterpartyName ?: tx.notes ?: TransactionType.valueOf(tx.type).labelAr,
+                                text = titleText,
                                 style = MaterialTheme.typography.titleMedium,
                                 textDecoration = if (isVoided) TextDecoration.LineThrough else null,
                                 color = if (isVoided) VoidedGray else MaterialTheme.colorScheme.onSurface

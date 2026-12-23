@@ -76,6 +76,7 @@ fun TransactionsScreen(
     onVoidTransaction: (String) -> Unit,
     onDeleteTransaction: (String) -> Unit
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val accountMap = remember(accounts) { accounts.associateBy { it.id } }
     val categoryMap = remember(categories) { categories.associateBy { it.id } }
 
@@ -221,8 +222,15 @@ fun TransactionsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
+                            val contactName = com.saad.masroofy.core.common.ContactsHelper.lookupContactName(context, tx.counterpartyIdentifier)
+                            val titleText = contactName
+                                ?: tx.counterpartyName
+                                ?: tx.counterpartyIdentifier
+                                ?: tx.notes
+                                ?: catName
+                                ?: TransactionType.valueOf(tx.type).labelAr
                             Text(
-                                text = tx.counterpartyName ?: tx.notes ?: catName ?: TransactionType.valueOf(tx.type).labelAr,
+                                text = titleText,
                                 style = MaterialTheme.typography.titleMedium,
                                 textDecoration = if (isVoided) TextDecoration.LineThrough else null,
                                 color = if (isVoided) VoidedGray else MaterialTheme.colorScheme.onSurface

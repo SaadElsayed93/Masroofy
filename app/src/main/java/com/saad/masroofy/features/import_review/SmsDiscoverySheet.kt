@@ -81,10 +81,11 @@ fun SmsDiscoverySheet(
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        hasPermission = granted
-        if (granted) startScan()
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { results ->
+        val smsGranted = results[Manifest.permission.READ_SMS] == true
+        hasPermission = smsGranted
+        if (smsGranted) startScan()
     }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -106,7 +107,9 @@ fun SmsDiscoverySheet(
                 Button(
                     onClick = {
                         if (hasPermission) startScan()
-                        else permissionLauncher.launch(Manifest.permission.READ_SMS)
+                        else permissionLauncher.launch(
+                            arrayOf(Manifest.permission.READ_SMS, Manifest.permission.READ_CONTACTS)
+                        )
                     },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp)

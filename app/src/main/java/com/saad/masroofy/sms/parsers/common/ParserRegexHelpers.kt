@@ -64,8 +64,10 @@ object ParserRegexHelpers {
     )
 
     fun extractCounterpartyName(body: String): String? {
+        // Flatten newlines so multi-line names (e.g. "المسجل\nباسم Saad\nABWYHY") match reliably!
+        val singleLine = body.replace('\n', ' ').replace(Regex("\\s+"), " ")
         for (regex in counterpartyNamePatterns) {
-            val match = regex.find(body)?.groupValues?.getOrNull(1)?.trim() ?: continue
+            val match = regex.find(singleLine)?.groupValues?.getOrNull(1)?.trim() ?: continue
             val cleaned = match
                 .replace(Regex("""\s+(?:على|علي|بتاريخ|بنجاح|برقم|رقم|في|يوم|on|in|with|ref|avail).*$""", RegexOption.IGNORE_CASE), "")
                 .trim(' ', '.', ',', ':', '-', '،', '؛')
