@@ -1,8 +1,10 @@
 package com.saad.masroofy.features.accounts
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -13,6 +15,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -152,11 +158,13 @@ fun AccountsScreen(
                 }
                 items(list, key = { it.account.id }) { summary ->
                     val isCredit = summary.account.accountType == AccountType.CREDIT_CARD.name
+                    val brandColor = com.saad.masroofy.core.designsystem.ProviderBranding.accentColor(summary.account.provider)
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { onAccountClick(summary.account.id) },
                         shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.5.dp, brandColor.copy(alpha = 0.45f)),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                     ) {
                         Row(
@@ -166,15 +174,35 @@ fun AccountsScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(summary.account.name, style = MaterialTheme.typography.titleMedium)
-                                val providerLabel = ProviderType.valueOf(summary.account.provider).labelAr
-                                val masked = summary.account.maskedIdentifier?.let { " · •••• $it" } ?: ""
-                                Text(
-                                    text = "$providerLabel$masked",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(brandColor.copy(alpha = 0.12f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.AccountBalance,
+                                        contentDescription = null,
+                                        tint = brandColor,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(summary.account.name, style = MaterialTheme.typography.titleMedium)
+                                    val providerLabel = ProviderType.valueOf(summary.account.provider).labelAr
+                                    val masked = summary.account.maskedIdentifier?.let { " · •••• $it" } ?: ""
+                                    Text(
+                                        text = "$providerLabel$masked",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                             Column(horizontalAlignment = Alignment.End) {
                                 if (summary.calculatedBalanceMinor == null) {

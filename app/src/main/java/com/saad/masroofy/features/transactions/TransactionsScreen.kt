@@ -28,7 +28,11 @@ import java.util.Locale
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.NorthEast
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.SouthWest
+import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -237,53 +241,59 @@ fun TransactionsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            val contactName = com.saad.masroofy.core.common.ContactsHelper.lookupContactName(context, tx.counterpartyIdentifier)
-                            val titleText = contactName
-                                ?: tx.counterpartyName
-                                ?: tx.counterpartyIdentifier
-                                ?: tx.notes
-                                ?: catName
-                                ?: TransactionType.valueOf(tx.type).labelAr
-                            Text(
-                                text = titleText,
-                                style = MaterialTheme.typography.titleMedium,
-                                textDecoration = if (isVoided) TextDecoration.LineThrough else null,
-                                color = if (isVoided) VoidedGray else MaterialTheme.colorScheme.onSurface
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = when {
+                                    isInternalTransfer -> Icons.Rounded.SwapHoriz
+                                    isIn -> Icons.Rounded.SouthWest
+                                    else -> Icons.Rounded.NorthEast
+                                },
+                                contentDescription = null,
+                                tint = color
                             )
-                            val sub = listOfNotNull(
-                                accName.takeIf { it.isNotBlank() },
-                                catName,
-                                when {
-                                    isVoided -> "ملغاة (VOIDED)"
-                                    isInternalTransfer -> "تحويل داخلي"
-                                    tx.type == TransactionType.TRANSFER.name -> if (isIn) "تحويل وارد" else "تحويل صادر"
-                                    else -> TransactionType.valueOf(tx.type).labelAr
-                                }
-                            ).joinToString(" · ")
-                            Text(
-                                text = sub,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = "$prefix${MoneyFormatter.formatMinor(tx.amountMinor)}",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = color,
-                                textDecoration = if (isVoided) TextDecoration.LineThrough else null
-                            )
-                            if (!isVoided) {
-                                IconButton(onClick = { pendingVoidId = tx.id }) {
-                                    Icon(Icons.Rounded.Block, contentDescription = "إلغاء", tint = VoidedGray)
-                                }
-                            } else {
-                                IconButton(onClick = { pendingDeleteId = tx.id }) {
-                                    Icon(Icons.Rounded.DeleteOutline, contentDescription = "حذف نهائي", tint = ExpenseRed)
-                                }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column {
+                                val contactName = com.saad.masroofy.core.common.ContactsHelper.lookupContactName(context, tx.counterpartyIdentifier)
+                                val titleText = contactName
+                                    ?: tx.counterpartyName
+                                    ?: tx.counterpartyIdentifier
+                                    ?: tx.notes
+                                    ?: catName
+                                    ?: TransactionType.valueOf(tx.type).labelAr
+                                Text(
+                                    text = titleText,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    maxLines = 1,
+                                    textDecoration = if (isVoided) TextDecoration.LineThrough else null,
+                                    color = if (isVoided) VoidedGray else MaterialTheme.colorScheme.onSurface
+                                )
+                                val sub = listOfNotNull(
+                                    accName.takeIf { it.isNotBlank() },
+                                    catName,
+                                    when {
+                                        isVoided -> "ملغاة (VOIDED)"
+                                        isInternalTransfer -> "تحويل داخلي"
+                                        tx.type == TransactionType.TRANSFER.name -> if (isIn) "تحويل وارد" else "تحويل صادر"
+                                        else -> TransactionType.valueOf(tx.type).labelAr
+                                    }
+                                ).joinToString(" · ")
+                                Text(
+                                    text = sub,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
+                        Text(
+                            text = "$prefix${MoneyFormatter.formatMinor(tx.amountMinor)}",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = color,
+                            textDecoration = if (isVoided) TextDecoration.LineThrough else null
+                        )
                     }
                 }
                 }

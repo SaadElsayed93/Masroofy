@@ -1,5 +1,6 @@
 package com.saad.masroofy.features.dashboard
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -316,21 +317,31 @@ fun DashboardScreen(
             } else {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(summaries, key = { it.account.id }) { summary ->
+                        val brandColor = com.saad.masroofy.core.designsystem.ProviderBranding.accentColor(summary.account.provider)
                         Card(
-                            modifier = Modifier.width(156.dp),
+                            modifier = Modifier.width(160.dp),
                             shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(1.5.dp, brandColor.copy(alpha = 0.45f)),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                         ) {
                             Column(
                                 modifier = Modifier.padding(14.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Icon(
-                                    Icons.Rounded.AccountBalance,
-                                    contentDescription = null,
-                                    tint = com.saad.masroofy.core.designsystem.ProviderBranding.accentColor(summary.account.provider),
-                                    modifier = Modifier.size(20.dp)
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(brandColor.copy(alpha = 0.12f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.AccountBalance,
+                                        contentDescription = null,
+                                        tint = brandColor,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
                                 Text(
                                     text = summary.account.name,
                                     style = MaterialTheme.typography.titleMedium,
