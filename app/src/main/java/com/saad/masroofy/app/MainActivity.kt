@@ -41,6 +41,7 @@ import com.saad.masroofy.domain.usecase.BalanceCalculator
 import com.saad.masroofy.features.accounts.AccountDetailScreen
 import com.saad.masroofy.features.accounts.AccountsScreen
 import com.saad.masroofy.features.analytics.AnalyticsScreen
+import com.saad.masroofy.features.dashboard.BalanceUpdateNotice
 import com.saad.masroofy.features.dashboard.DashboardScreen
 import com.saad.masroofy.features.import_review.SmsDiscoverySheet
 import com.saad.masroofy.features.import_review.SmsImportReviewSheet
@@ -111,6 +112,7 @@ private fun MasroofyRoot(
     var showQuickAdd by remember { mutableStateOf(false) }
     var showSmsImport by remember { mutableStateOf(false) }
     var showSmsDiscovery by remember { mutableStateOf(false) }
+    var balanceNotice by remember { mutableStateOf<BalanceUpdateNotice?>(null) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -159,6 +161,8 @@ private fun MasroofyRoot(
                 summaries = accountSummaries,
                 transactions = transactions,
                 privacyMode = privacyMode,
+                balanceNotice = balanceNotice,
+                onDismissNotice = { balanceNotice = null },
                 onTogglePrivacy = { privacyMode = !privacyMode },
                 onViewAccounts = { selectedTab = MainTab.ACCOUNTS },
                 onViewTransactions = { selectedTab = MainTab.TRANSACTIONS }
@@ -182,6 +186,19 @@ private fun MasroofyRoot(
                                     categoryId = null,
                                     counterpartyName = "تسوية رصيد",
                                     notes = "تسوية الرصيد المحسوب ليطابق الرصيد الفعلي"
+                                )
+                            }
+                        },
+                        onLogBalanceInquiry = {
+                            scope.launch {
+                                repository.addTransaction(
+                                    accountId = activeSummary.account.id,
+                                    type = TransactionType.BALANCE_INQUIRY,
+                                    direction = com.saad.masroofy.domain.model.TransactionDirection.IN,
+                                    amountMinor = 0L,
+                                    categoryId = null,
+                                    counterpartyName = "استعلام عن الرصيد",
+                                    notes = "تم إجراء استعلام عن الرصيد عبر USSD"
                                 )
                             }
                         },
@@ -285,6 +302,30 @@ private fun MasroofyRoot(
                                 notes = tx.referenceNumber?.let { "مرجع: $it" }
                             )
                             if (saved) importedCount++
+                        }
+                        // Auto-reconcile if existing account has a known balance and latest SMS reports a different balance
+                        val latestBal = candidate.latestReportedBalanceMinor
+                        if (existingAccount != null && latestBal != null) {
+                            val currentSummary = accountSummaries.firstOrNull { it.account.id == accountId }
+                            val prevBal = currentSummary?.calculatedBalanceMinor
+                            if (prevBal != null && prevBal != latestBal) {
+                                val diff = latestBal - prevBal
+                                repository.addTransaction(
+                                    accountId = accountId,
+                                    type = TransactionType.ADJUSTMENT,
+                                    direction = if (diff > 0L) com.saad.masroofy.domain.model.TransactionDirection.IN else com.saad.masroofy.domain.model.TransactionDirection.OUT,
+                                    amountMinor = kotlin.math.abs(diff),
+                                    categoryId = null,
+                                    counterpartyName = "تسوية تلقائية للرصيد",
+                                    notes = "تحديث تلقائي بناءً على آخر رسالة رصيد من المزود"
+                                )
+                                balanceNotice = BalanceUpdateNotice(
+                                    accountName = existingAccount.name,
+                                    previousBalanceMinor = prevBal,
+                                    newBalanceMinor = latestBal,
+                                    diffMinor = diff
+                                )
+                            }
                         }
                     }
                     android.widget.Toast.makeText(

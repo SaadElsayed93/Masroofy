@@ -39,6 +39,7 @@ enum class TransactionType(val labelAr: String) {
     FEE("رسوم"),
     INTEREST("فائدة"),
     ADJUSTMENT("تسوية رصيد"),
+    BALANCE_INQUIRY("استعلام عن الرصيد"),
     OTHER("أخرى")
 }
 

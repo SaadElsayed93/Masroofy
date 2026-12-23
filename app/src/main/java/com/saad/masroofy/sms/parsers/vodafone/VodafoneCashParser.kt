@@ -49,6 +49,24 @@ class VodafoneCashParser : FinancialMessageParser {
             else -> null to null
         }
 
+        // Pure balance-inquiry SMS (no transaction amount, only current balance)
+        if (amount == null && balanceAfter != null) {
+            return ParseResult(
+                isFinancialTransaction = true,
+                provider = provider,
+                transactionType = TransactionType.BALANCE_INQUIRY,
+                direction = TransactionDirection.IN,
+                amountMinor = 0L,
+                occurredAtMillis = message.receivedAtMillis,
+                referenceNumber = ref,
+                balanceAfterMinor = balanceAfter,
+                confidence = ParseConfidence.HIGH,
+                recommendedReviewStatus = ReviewStatus.CONFIRMED,
+                parserId = parserId,
+                parserVersion = version
+            )
+        }
+
         val hasHardProof = balanceAfter != null || ref != null || body.contains("بنجاح") || body.contains("successfully", ignoreCase = true)
 
         if (amount == null || type == null || direction == null || !hasHardProof) {

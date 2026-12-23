@@ -88,6 +88,24 @@ class EgyptianBankParser : FinancialMessageParser {
             else -> null to null
         }
 
+        // Pure balance-inquiry SMS (no transaction amount, only current balance)
+        if (amount == null && balanceAfter != null) {
+            return ParseResult(
+                isFinancialTransaction = true,
+                provider = detectedProvider,
+                transactionType = TransactionType.BALANCE_INQUIRY,
+                direction = TransactionDirection.IN,
+                amountMinor = 0L,
+                occurredAtMillis = message.receivedAtMillis,
+                referenceNumber = ref,
+                balanceAfterMinor = balanceAfter,
+                confidence = ParseConfidence.HIGH,
+                recommendedReviewStatus = ReviewStatus.CONFIRMED,
+                parserId = parserId,
+                parserVersion = version
+            )
+        }
+
         // Require hard financial proof (balance after, reference number, card/account mention, or execution confirmation)
         val hasHardProof = balanceAfter != null ||
             ref != null ||

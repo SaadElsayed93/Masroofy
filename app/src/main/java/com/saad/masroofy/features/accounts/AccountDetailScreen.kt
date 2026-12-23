@@ -61,6 +61,7 @@ fun AccountDetailScreen(
     privacyMode: Boolean,
     onBack: () -> Unit,
     onAdjustBalance: (diffMinor: Long, direction: TransactionDirection) -> Unit,
+    onLogBalanceInquiry: () -> Unit,
     onArchiveAccount: () -> Unit
 ) {
     var showAdjustDialog by remember { mutableStateOf(false) }
@@ -210,6 +211,7 @@ fun AccountDetailScreen(
                 if (ussdCode != null) {
                     Button(
                         onClick = {
+                            onLogBalanceInquiry()
                             val encoded = Uri.encode(ussdCode)
                             val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$encoded"))
                             context.startActivity(intent)

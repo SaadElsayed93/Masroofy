@@ -57,12 +57,21 @@ import com.saad.masroofy.domain.money.MoneyFormatter
 import com.saad.masroofy.domain.usecase.AccountBalanceSummary
 import com.saad.masroofy.domain.usecase.BalanceCalculator
 
+data class BalanceUpdateNotice(
+    val accountName: String,
+    val previousBalanceMinor: Long,
+    val newBalanceMinor: Long,
+    val diffMinor: Long
+)
+
 @Composable
 fun DashboardScreen(
     modifier: Modifier = Modifier,
     summaries: List<AccountBalanceSummary>,
     transactions: List<TransactionEntity>,
     privacyMode: Boolean,
+    balanceNotice: BalanceUpdateNotice? = null,
+    onDismissNotice: () -> Unit = {},
     onTogglePrivacy: () -> Unit,
     onViewAccounts: () -> Unit,
     onViewTransactions: () -> Unit
@@ -113,6 +122,40 @@ fun DashboardScreen(
                         contentDescription = "إخفاء أو إظهار الأرصدة",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                }
+            }
+        }
+
+        // Balance Reconciliation Notice Banner (when balance updated from latest SMS)
+        if (balanceNotice != null) {
+            item {
+                val diffLabel = when {
+                    balanceNotice.diffMinor < 0L -> "عجز: ${MoneyFormatter.formatMinor(kotlin.math.abs(balanceNotice.diffMinor))}"
+                    balanceNotice.diffMinor > 0L -> "زيادة: ${MoneyFormatter.formatMinor(balanceNotice.diffMinor)}"
+                    else -> "الرصيد مطابق تماماً"
+                }
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onDismissNotice),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "تحديث رصيد تلقائي · ${balanceNotice.accountName}",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        Text(
+                            text = "الرصيد كان ${maskOrFormat(balanceNotice.previousBalanceMinor)} وبقى ${maskOrFormat(balanceNotice.newBalanceMinor)} بعد آخر عملية ($diffLabel)",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
                 }
             }
         }
