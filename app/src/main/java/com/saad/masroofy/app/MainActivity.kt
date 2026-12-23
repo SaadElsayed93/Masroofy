@@ -219,9 +219,26 @@ private fun MasroofyRoot(
         SmsImportReviewSheet(
             accounts = accounts,
             onDismiss = { showSmsImport = false },
-            onConfirmImport = { accountId, type, direction, amountMinor, counterparty, notes ->
+            onConfirmImport = { accountId, type, direction, amountMinor, counterparty, ref, balAfter, fingerprint, notes ->
                 scope.launch {
-                    repository.addTransaction(accountId, type, direction, amountMinor, null, counterparty, notes)
+                    val saved = repository.importParsedTransaction(
+                        accountId = accountId,
+                        type = type,
+                        direction = direction,
+                        amountMinor = amountMinor,
+                        counterpartyIdentifier = counterparty,
+                        referenceNumber = ref,
+                        balanceAfterMinor = balAfter,
+                        fingerprint = fingerprint,
+                        notes = notes
+                    )
+                    if (!saved) {
+                        android.widget.Toast.makeText(
+                            context,
+                            "هذه الرسالة مستوردة بالفعل (تم منع التكرار)",
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    }
                 }
                 showSmsImport = false
             }

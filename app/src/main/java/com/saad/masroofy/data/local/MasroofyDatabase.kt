@@ -25,7 +25,7 @@ import kotlinx.coroutines.launch
         CategoryEntity::class,
         SyncQueueEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 abstract class MasroofyDatabase : RoomDatabase() {
@@ -63,6 +63,13 @@ abstract class MasroofyDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `transactions` ADD COLUMN `sourceFingerprint` TEXT")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_transactions_sourceFingerprint` ON `transactions` (`sourceFingerprint`)")
+            }
+        }
+
         val DEFAULT_CATEGORIES = listOf(
             CategoryEntity("cat_food", "طعام وبقالة", "EXPENSE", "restaurant"),
             CategoryEntity("cat_transport", "مواصلات", "EXPENSE", "directions_car"),
@@ -83,7 +90,7 @@ abstract class MasroofyDatabase : RoomDatabase() {
                     context.applicationContext,
                     MasroofyDatabase::class.java,
                     "masroofy.db"
-                ).addMigrations(MIGRATION_1_2)
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .addCallback(object : Callback() {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         super.onCreate(db)

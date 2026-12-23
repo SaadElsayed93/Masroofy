@@ -142,6 +142,46 @@ class MasroofyRepository(private val db: MasroofyDatabase) {
         transactionDao.upsertAll(entries)
     }
 
+    /**
+     * Duplicate-safe SMS import: returns false if a transaction with the same fingerprint already exists.
+     */
+    suspend fun importParsedTransaction(
+        accountId: String,
+        type: TransactionType,
+        direction: TransactionDirection,
+        amountMinor: Long,
+        counterpartyIdentifier: String?,
+        referenceNumber: String?,
+        balanceAfterMinor: Long?,
+        fingerprint: String?,
+        notes: String?
+    ): Boolean {
+        if (fingerprint != null && transactionDao.existsByFingerprint(fingerprint)) {
+            return false
+        }
+        val now = System.currentTimeMillis()
+        transactionDao.upsert(
+            TransactionEntity(
+                id = UUID.randomUUID().toString(),
+                accountId = accountId,
+                type = type.name,
+                direction = direction.name,
+                amountMinor = amountMinor,
+                occurredAt = now,
+                counterpartyIdentifier = counterpartyIdentifier,
+                referenceNumber = referenceNumber,
+                balanceAfterMinor = balanceAfterMinor,
+                source = TransactionSource.SMS_IMPORT.name,
+                reviewStatus = ReviewStatus.CONFIRMED.name,
+                sourceFingerprint = fingerprint,
+                notes = notes?.takeIf { it.isNotBlank() },
+                createdAt = now,
+                updatedAt = now
+            )
+        )
+        return true
+    }
+
     suspend fun voidTransaction(id: String) = transactionDao.voidById(id)
 
     suspend fun deleteManualTransaction(id: String) = transactionDao.deleteManualById(id)

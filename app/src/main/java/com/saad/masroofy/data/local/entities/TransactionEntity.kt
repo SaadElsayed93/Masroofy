@@ -22,7 +22,8 @@ import com.saad.masroofy.domain.model.TransactionType
     indices = [
         Index(value = ["accountId"]),
         Index(value = ["occurredAt"]),
-        Index(value = ["transferGroupId"])
+        Index(value = ["transferGroupId"]),
+        Index(value = ["sourceFingerprint"])
     ]
 )
 data class TransactionEntity(
@@ -42,6 +43,7 @@ data class TransactionEntity(
     val transferGroupId: String? = null,
     val source: String = TransactionSource.MANUAL.name,
     val reviewStatus: String = ReviewStatus.CONFIRMED.name,
+    val sourceFingerprint: String? = null,
     val notes: String? = null,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis()

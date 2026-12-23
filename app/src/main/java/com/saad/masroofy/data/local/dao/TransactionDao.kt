@@ -25,6 +25,9 @@ interface TransactionDao {
     @Update
     suspend fun update(transaction: TransactionEntity)
 
+    @Query("SELECT EXISTS(SELECT 1 FROM transactions WHERE sourceFingerprint = :fingerprint)")
+    suspend fun existsByFingerprint(fingerprint: String): Boolean
+
     @Query("UPDATE transactions SET reviewStatus = 'VOIDED', updatedAt = :updatedAt WHERE id = :id")
     suspend fun voidById(id: String, updatedAt: Long = System.currentTimeMillis())
 

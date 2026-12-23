@@ -56,6 +56,9 @@ fun SmsImportReviewSheet(
         direction: TransactionDirection,
         amountMinor: Long,
         counterparty: String?,
+        referenceNumber: String?,
+        balanceAfterMinor: Long?,
+        fingerprint: String?,
         notes: String?
     ) -> Unit
 ) {
@@ -195,6 +198,9 @@ fun SmsImportReviewSheet(
                                 dir,
                                 amt,
                                 result.counterpartyIdentifier,
+                                result.referenceNumber,
+                                result.balanceAfterMinor,
+                                result.sourceFingerprint,
                                 result.referenceNumber?.let { "مرجع: $it" }
                             )
                         }) {
