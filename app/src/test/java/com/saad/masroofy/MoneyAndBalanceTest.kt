@@ -41,7 +41,7 @@ class MoneyAndBalanceTest {
     fun incomeAndExpense_excludeTransfersAndVoided() {
         val txs = listOf(
             TransactionEntity(id = "1", accountId = "a1", type = TransactionType.OTHER.name, direction = TransactionDirection.IN.name, amountMinor = 100000L),
-            TransactionEntity(id = "2", accountId = "a1", type = TransactionType.TRANSFER.name, direction = TransactionDirection.OUT.name, amountMinor = 50000L),
+            TransactionEntity(id = "2", accountId = "a1", type = TransactionType.TRANSFER.name, direction = TransactionDirection.OUT.name, amountMinor = 50000L, transferGroupId = "grp_1"),
             TransactionEntity(id = "3", accountId = "a1", type = TransactionType.FEE.name, direction = TransactionDirection.OUT.name, amountMinor = 500L),
             TransactionEntity(id = "4", accountId = "a1", type = TransactionType.PURCHASE.name, direction = TransactionDirection.OUT.name, amountMinor = 20000L, reviewStatus = ReviewStatus.VOIDED.name)
         )

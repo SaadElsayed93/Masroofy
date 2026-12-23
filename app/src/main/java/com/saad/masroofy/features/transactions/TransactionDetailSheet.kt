@@ -44,17 +44,21 @@ fun TransactionDetailSheet(
     onVoid: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val contactName = remember(transaction.counterpartyIdentifier) {
+        com.saad.masroofy.core.common.ContactsHelper.lookupContactName(context, transaction.counterpartyIdentifier)
+    }
     val isVoided = transaction.reviewStatus == ReviewStatus.VOIDED.name
-    val isTransfer = transaction.type == TransactionType.TRANSFER.name
+    val isInternalTransfer = transaction.transferGroupId != null
     val isIn = transaction.direction == TransactionDirection.IN.name
     val color = when {
         isVoided -> VoidedGray
-        isTransfer -> TransferBlue
+        isInternalTransfer -> TransferBlue
         isIn -> IncomeGreen
         else -> ExpenseRed
     }
     val prefix = when {
-        isTransfer -> ""
+        isInternalTransfer -> ""
         isIn -> "+"
         else -> "-"
     }
@@ -106,7 +110,8 @@ fun TransactionDetailSheet(
             DetailRow("النوع", TransactionType.valueOf(transaction.type).labelAr)
             DetailRow("الاتجاه", if (isIn) "وارد (داخل)" else "صادر (خارج)")
             DetailRow("التاريخ والوقت", formattedDate)
-            transaction.counterpartyName?.let { DetailRow("الطرف / الجهة", it) }
+            contactName?.let { DetailRow("الاسم على الموبايل", it) }
+            transaction.counterpartyName?.let { DetailRow("الاسم في الرسالة", it) }
             transaction.counterpartyIdentifier?.let { DetailRow("رقم الموبايل / المعرّف", it) }
             transaction.referenceNumber?.let { DetailRow("الرقم المرجعي", it) }
             transaction.balanceAfterMinor?.let {

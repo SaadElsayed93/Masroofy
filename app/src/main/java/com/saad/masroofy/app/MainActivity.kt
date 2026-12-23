@@ -65,14 +65,23 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val repository = (application as MasroofyApp).repository
         val lockManager = AppLockManager(this)
+        val appPrefs = getSharedPreferences("masroofy_app_prefs", MODE_PRIVATE)
 
         setContent {
             var isDarkMode by remember { mutableStateOf(false) }
+            var showOnboarding by remember { mutableStateOf(!appPrefs.getBoolean("onboarding_done", false)) }
             var isPinLockEnabled by remember { mutableStateOf(lockManager.isLockEnabled()) }
             var isUnlocked by remember { mutableStateOf(!lockManager.isLockEnabled()) }
 
             MasroofyTheme(darkTheme = isDarkMode) {
-                if (!isUnlocked) {
+                if (showOnboarding) {
+                    com.saad.masroofy.features.onboarding.OnboardingScreen(
+                        onFinished = {
+                            appPrefs.edit().putBoolean("onboarding_done", true).apply()
+                            showOnboarding = false
+                        }
+                    )
+                } else if (!isUnlocked) {
                     PinLockScreen(
                         onVerify = { pin -> lockManager.verifyPin(pin) },
                         onUnlocked = { isUnlocked = true }

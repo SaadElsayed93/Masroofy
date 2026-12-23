@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Local-only SMS inbox scan for financial provider discovery (Play declaration required before Play Store release) -->
+    <!-- Local-only SMS inbox scan & Contacts lookup for counterparty names -->
     <uses-permission android:name="android.permission.READ_SMS" />
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
 
     <application
         android:name=".app.MasroofyApp"

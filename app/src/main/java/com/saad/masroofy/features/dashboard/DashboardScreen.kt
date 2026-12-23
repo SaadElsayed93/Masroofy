@@ -78,6 +78,7 @@ fun DashboardScreen(
     onTransactionClick: (TransactionEntity) -> Unit = {}
 ) {
     val liquidAssets = BalanceCalculator.calculateLiquidAssetsMinor(summaries)
+    val context = androidx.compose.ui.platform.LocalContext.current
     val creditLiability = BalanceCalculator.calculateCreditCardLiabilityMinor(summaries)
     val income = BalanceCalculator.calculateIncomeMinor(transactions)
     val expense = BalanceCalculator.calculateExpenseMinor(transactions)
@@ -386,26 +387,35 @@ fun DashboardScreen(
         } else {
             val accountMap = summaries.associateBy { it.account.id }
             items(transactions.take(8), key = { it.id }) { tx ->
-                val isTransfer = tx.type == TransactionType.TRANSFER.name
+                val isInternalTransfer = tx.transferGroupId != null
                 val isIn = tx.direction == TransactionDirection.IN.name
                 val amountColor = when {
-                    isTransfer -> TransferBlue
+                    isInternalTransfer -> TransferBlue
                     isIn -> IncomeGreen
                     else -> ExpenseRed
                 }
                 val prefix = when {
-                    isTransfer -> ""
+                    isInternalTransfer -> ""
                     isIn -> "+"
                     else -> "-"
                 }
                 val accName = accountMap[tx.accountId]?.account?.name ?: ""
-                val titleText = tx.counterpartyName
+                val contactName = com.saad.masroofy.core.common.ContactsHelper.lookupContactName(context, tx.counterpartyIdentifier)
+                val titleText = contactName
+                    ?: tx.counterpartyName
                     ?: tx.counterpartyIdentifier
                     ?: tx.notes
                     ?: TransactionType.valueOf(tx.type).labelAr
+                val typeText = if (isInternalTransfer) {
+                    "تحويل داخلي · مستبعد"
+                } else if (tx.type == TransactionType.TRANSFER.name) {
+                    if (isIn) "تحويل وارد" else "تحويل صادر"
+                } else {
+                    TransactionType.valueOf(tx.type).labelAr
+                }
                 val subtitleParts = listOfNotNull(
                     accName.takeIf { it.isNotBlank() },
-                    if (isTransfer) "تحويل داخلي · مستبعد" else TransactionType.valueOf(tx.type).labelAr,
+                    typeText,
                     tx.counterpartyIdentifier?.takeIf { it != titleText }
                 ).joinToString(" · ")
 
@@ -429,7 +439,7 @@ fun DashboardScreen(
                         ) {
                             Icon(
                                 imageVector = when {
-                                    isTransfer -> Icons.Rounded.SwapHoriz
+                                    isInternalTransfer -> Icons.Rounded.SwapHoriz
                                     isIn -> Icons.Rounded.SouthWest
                                     else -> Icons.Rounded.NorthEast
                                 },

@@ -63,24 +63,24 @@ object BalanceCalculator {
             .sumOf { it.calculatedBalanceMinor ?: 0L }
     }
 
-    /** Excludes internal transfers and voided/rejected transactions. */
+    /** Excludes ONLY linked internal transfers (transferGroupId != null) and voided/rejected transactions. */
     fun calculateIncomeMinor(transactions: List<TransactionEntity>): Long {
         return transactions
             .filter {
                 it.direction == TransactionDirection.IN.name &&
-                    it.type != TransactionType.TRANSFER.name &&
+                    it.transferGroupId == null &&
                     it.reviewStatus != ReviewStatus.VOIDED.name &&
                     it.reviewStatus != ReviewStatus.REJECTED.name
             }
             .sumOf { it.amountMinor }
     }
 
-    /** Excludes internal transfers and voided/rejected transactions. Fees ARE counted as expenses. */
+    /** Excludes ONLY linked internal transfers (transferGroupId != null) and voided/rejected transactions. */
     fun calculateExpenseMinor(transactions: List<TransactionEntity>): Long {
         return transactions
             .filter {
                 it.direction == TransactionDirection.OUT.name &&
-                    it.type != TransactionType.TRANSFER.name &&
+                    it.transferGroupId == null &&
                     it.reviewStatus != ReviewStatus.VOIDED.name &&
                     it.reviewStatus != ReviewStatus.REJECTED.name
             }
