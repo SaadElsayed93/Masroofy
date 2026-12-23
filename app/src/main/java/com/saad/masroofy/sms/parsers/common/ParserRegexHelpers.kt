@@ -56,13 +56,21 @@ object ParserRegexHelpers {
         return phoneRegex.find(body)?.groupValues?.getOrNull(1)
     }
 
+    private val counterpartyStopwords = setOf(
+        "رقم", "تاريخ", "تاريخ المعاملات", "محفظة", "حساب", "رصيد", "مبلغ",
+        "فودافون", "اتصالات", "أورانج", "ماكينة", "الرصيد", "الحساب", "المحفظة"
+    )
+
     fun extractCounterpartyName(body: String): String? {
         for (regex in counterpartyNamePatterns) {
             val match = regex.find(body)?.groupValues?.getOrNull(1)?.trim() ?: continue
             val cleaned = match
                 .replace(Regex("""\s+(?:بنجاح|برقم|رقم|في|يوم|على|on|in|with|ref|avail).*$""", RegexOption.IGNORE_CASE), "")
-                .trim(' ', '.', ',', ':', '-', '،')
-            if (cleaned.length >= 2 && !cleaned.all(Char::isDigit)) {
+                .trim(' ', '.', ',', ':', '-', '،', '؛')
+            val isStopword = counterpartyStopwords.any { sw ->
+                cleaned.equals(sw, ignoreCase = true) || cleaned.startsWith("$sw ")
+            }
+            if (cleaned.length >= 3 && !cleaned.all(Char::isDigit) && !isStopword) {
                 return cleaned
             }
         }

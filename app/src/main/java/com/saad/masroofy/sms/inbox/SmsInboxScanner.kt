@@ -81,6 +81,27 @@ object SmsInboxScanner {
             }
         }
 
+        // Match bank refunds/reversals missing accountLast4 to the card of the same bank with a matching OUT amount
+        val orphanRefunds = parsedByKey.entries
+            .filter { it.key.second == null }
+            .flatMap { (key, list) ->
+                list.filter { it.parseResult.transactionType == com.saad.masroofy.domain.model.TransactionType.REFUND }
+                    .map { key to it }
+            }
+        orphanRefunds.forEach { (oldKey, refundPreview) ->
+            val provider = oldKey.first
+            val amt = refundPreview.parseResult.amountMinor
+            val matchingCardKey = parsedByKey.entries.firstOrNull { (k, txs) ->
+                k.first == provider && k.second != null &&
+                    txs.any { it.parseResult.direction == TransactionDirection.OUT && it.parseResult.amountMinor == amt }
+            }?.key
+            if (matchingCardKey != null) {
+                parsedByKey[oldKey]?.remove(refundPreview)
+                parsedByKey[matchingCardKey]?.add(refundPreview)
+            }
+        }
+        parsedByKey.entries.removeAll { it.value.isEmpty() }
+
         parsedByKey.map { (key, previews) ->
             val (provider, last4) = key
             val defaultType = when {
@@ -92,11 +113,6 @@ object SmsInboxScanner {
             val latestBalance = previews.firstOrNull { it.parseResult.balanceAfterMinor != null }
                 ?.parseResult?.balanceAfterMinor
 
-            val netMovement = previews.fold(0L) { acc, item ->
-                val amt = item.parseResult.amountMinor ?: 0L
-                if (item.parseResult.direction == TransactionDirection.IN) acc + amt else acc - amt
-            }
-            val backCalculatedOpening = latestBalance?.let { it - netMovement }
             val displayName = if (last4 != null) "${provider.labelAr} •••• $last4" else provider.labelAr
 
             DiscoveredAccountCandidate(
@@ -104,7 +120,7 @@ object SmsInboxScanner {
                 name = displayName,
                 accountType = defaultType,
                 maskedIdentifier = last4,
-                openingBalanceMinor = backCalculatedOpening,
+                openingBalanceMinor = null,
                 latestReportedBalanceMinor = latestBalance,
                 previews = previews,
                 isSelected = true

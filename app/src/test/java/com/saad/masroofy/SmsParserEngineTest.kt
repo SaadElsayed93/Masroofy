@@ -146,6 +146,18 @@ class SmsParserEngineTest {
     }
 
     @Test
+    fun scamSmsFromPersonalMobileNumber_mustBeRejected() {
+        val scam = RawMessageInput(
+            sender = "01012345678",
+            body = "تم استلام مبلغ 500 جنيه فودافون كاش. رصيدك الحالي 1500 ج.م. رقم العملية: FAKE123",
+            receivedAtMillis = sampleTime
+        )
+        val result = engine.parse(scam)
+        assertFalse(result.isFinancialTransaction)
+        assertEquals(ReviewStatus.REJECTED, result.recommendedReviewStatus)
+    }
+
+    @Test
     fun duplicateMessage_producesIdenticalFingerprint() {
         val msg1 = RawMessageInput("VF-Cash", "تم تحويل 100 ج.م", sampleTime)
         val msg2 = RawMessageInput("VF-Cash", "تم تحويل 100 ج.م", sampleTime + 5_000L)

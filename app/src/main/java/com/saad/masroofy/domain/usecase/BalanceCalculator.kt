@@ -28,7 +28,22 @@ object BalanceCalculator {
             if (tx.direction == TransactionDirection.IN.name) acc + tx.amountMinor
             else acc - tx.amountMinor
         }
-        val calculated = account.openingBalanceMinor?.let { it + net }
+        // Anchor directly to the most recent provider-reported balance (if available) + any newer transactions after it!
+        val latestReported = active
+            .filter { it.balanceAfterMinor != null }
+            .maxByOrNull { it.occurredAt }
+
+        val calculated = if (latestReported != null) {
+            val newerNet = active
+                .filter { it.occurredAt > latestReported.occurredAt }
+                .fold(0L) { acc, tx ->
+                    if (tx.direction == TransactionDirection.IN.name) acc + tx.amountMinor
+                    else acc - tx.amountMinor
+                }
+            latestReported.balanceAfterMinor!! + newerNet
+        } else {
+            account.openingBalanceMinor?.let { it + net }
+        }
         return AccountBalanceSummary(
             account = account,
             netMovementMinor = net,

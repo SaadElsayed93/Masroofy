@@ -49,6 +49,13 @@ object MessageNormalizer {
             .trim()
     }
 
+    private val personalPhoneSenderRegex = Regex("""^(\+?20)?0?1[0125]\d{8}$""")
+
+    fun isPersonalPhoneSender(normalizedSender: String): Boolean {
+        val cleaned = normalizedSender.replace(" ", "").replace("-", "")
+        return personalPhoneSenderRegex.matches(cleaned)
+    }
+
     fun isOtpOrSecurityMessage(normalizedBody: String): Boolean {
         return otpPatterns.any { it.containsMatchIn(normalizedBody) }
     }

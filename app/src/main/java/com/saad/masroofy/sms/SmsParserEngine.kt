@@ -19,6 +19,17 @@ class SmsParserEngine(
         val normalized = MessageNormalizer.normalize(input)
         val fingerprint = MessageNormalizer.fingerprint(normalized)
 
+        // Anti-scam guard: reject SMS sent from personal 11-digit Egyptian mobile numbers (010/011/012/015)
+        if (MessageNormalizer.isPersonalPhoneSender(normalized.normalizedSender)) {
+            return ParseResult(
+                isFinancialTransaction = false,
+                confidence = ParseConfidence.LOW,
+                recommendedReviewStatus = ReviewStatus.REJECTED,
+                warnings = listOf("Ignored SMS from personal mobile number (anti-scam protection)"),
+                sourceFingerprint = fingerprint
+            )
+        }
+
         // Strict guard: never parse OTP or security verification messages as transactions
         if (MessageNormalizer.isOtpOrSecurityMessage(normalized.normalizedBody)) {
             return ParseResult(
