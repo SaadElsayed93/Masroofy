@@ -1,9 +1,12 @@
 package com.saad.masroofy.app
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.ui.platform.LocalContext
+import com.saad.masroofy.domain.usecase.CsvExporter
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
@@ -80,6 +83,7 @@ private fun MasroofyRoot(
     var selectedAccountId by remember { mutableStateOf<String?>(null) }
     var privacyMode by remember { mutableStateOf(false) }
     var showQuickAdd by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
     val accounts by repository.observeAccounts().collectAsState(initial = emptyList())
@@ -194,7 +198,16 @@ private fun MasroofyRoot(
                 isDarkMode = isDarkMode,
                 onToggleDarkMode = onToggleDarkMode,
                 onAddCategory = { name, kind -> scope.launch { repository.addCategory(name, kind) } },
-                onUpdateCategory = { cat, newName -> scope.launch { repository.updateCategoryName(cat, newName) } }
+                onUpdateCategory = { cat, newName -> scope.launch { repository.updateCategoryName(cat, newName) } },
+                onExportCsv = {
+                    val csv = CsvExporter.buildTransactionsCsv(transactions, accounts, categories)
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/csv"
+                        putExtra(Intent.EXTRA_SUBJECT, "Masroofy Transactions Export")
+                        putExtra(Intent.EXTRA_TEXT, csv)
+                    }
+                    context.startActivity(Intent.createChooser(intent, "تصدير معاملات مصروفي (CSV)"))
+                }
             )
         }
     }
