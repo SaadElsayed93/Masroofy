@@ -42,6 +42,7 @@ import com.saad.masroofy.features.accounts.AccountDetailScreen
 import com.saad.masroofy.features.accounts.AccountsScreen
 import com.saad.masroofy.features.analytics.AnalyticsScreen
 import com.saad.masroofy.features.dashboard.DashboardScreen
+import com.saad.masroofy.features.import_review.SmsDiscoverySheet
 import com.saad.masroofy.features.import_review.SmsImportReviewSheet
 import com.saad.masroofy.features.settings.SettingsScreen
 import com.saad.masroofy.features.transactions.QuickAddBottomSheet
@@ -109,6 +110,7 @@ private fun MasroofyRoot(
     var privacyMode by remember { mutableStateOf(false) }
     var showQuickAdd by remember { mutableStateOf(false) }
     var showSmsImport by remember { mutableStateOf(false) }
+    var showSmsDiscovery by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -196,6 +198,7 @@ private fun MasroofyRoot(
                         summaries = accountSummaries,
                         privacyMode = privacyMode,
                         onAccountClick = { id -> selectedAccountId = id },
+                        onDiscoverFromSms = { showSmsDiscovery = true },
                         onAddAccount = { name, provider, type, openingMinor, masked, creditLimit ->
                             scope.launch {
                                 repository.addAccount(name, provider, type, openingMinor, masked, creditLimit)
@@ -240,6 +243,46 @@ private fun MasroofyRoot(
                 onOpenSmsImport = { showSmsImport = true }
             )
         }
+    }
+
+    if (showSmsDiscovery) {
+        SmsDiscoverySheet(
+            onDismiss = { showSmsDiscovery = false },
+            onConfirmImport = { selectedCandidates ->
+                scope.launch {
+                    var importedCount = 0
+                    selectedCandidates.forEach { candidate ->
+                        val accountId = repository.addAccount(
+                            name = candidate.name,
+                            provider = candidate.provider,
+                            accountType = candidate.accountType,
+                            openingBalanceMinor = candidate.openingBalanceMinor,
+                            maskedIdentifier = candidate.maskedIdentifier
+                        )
+                        candidate.transactions.forEach { tx ->
+                            val saved = repository.importParsedTransaction(
+                                accountId = accountId,
+                                type = tx.transactionType ?: TransactionType.OTHER,
+                                direction = tx.direction ?: com.saad.masroofy.domain.model.TransactionDirection.OUT,
+                                amountMinor = tx.amountMinor ?: 0L,
+                                counterpartyIdentifier = tx.counterpartyIdentifier,
+                                referenceNumber = tx.referenceNumber,
+                                balanceAfterMinor = tx.balanceAfterMinor,
+                                fingerprint = tx.sourceFingerprint,
+                                notes = tx.referenceNumber?.let { "مرجع: $it" }
+                            )
+                            if (saved) importedCount++
+                        }
+                    }
+                    android.widget.Toast.makeText(
+                        context,
+                        "تمت إضافة ${selectedCandidates.size} حساب واستيراد $importedCount معاملة",
+                        android.widget.Toast.LENGTH_LONG
+                    ).show()
+                }
+                showSmsDiscovery = false
+            }
+        )
     }
 
     if (showSmsImport) {

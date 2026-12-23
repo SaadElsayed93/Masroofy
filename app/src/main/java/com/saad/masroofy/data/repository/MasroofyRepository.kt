@@ -32,11 +32,12 @@ class MasroofyRepository(private val db: MasroofyDatabase) {
         openingBalanceMinor: Long?,
         maskedIdentifier: String? = null,
         creditLimitMinor: Long? = null
-    ) {
+    ): String {
         val now = System.currentTimeMillis()
+        val id = UUID.randomUUID().toString()
         accountDao.upsert(
             FinancialAccountEntity(
-                id = UUID.randomUUID().toString(),
+                id = id,
                 name = name.trim(),
                 provider = provider.name,
                 accountType = accountType.name,
@@ -48,6 +49,7 @@ class MasroofyRepository(private val db: MasroofyDatabase) {
                 updatedAt = now
             )
         )
+        return id
     }
 
     suspend fun archiveAccount(id: String) = accountDao.archive(id)

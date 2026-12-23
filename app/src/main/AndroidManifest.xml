@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Strictly NO SMS permissions in Phase 1 (per Google Play policy review requirement) -->
+    <!-- Local-only SMS inbox scan for financial provider discovery (Play declaration required before Play Store release) -->
+    <uses-permission android:name="android.permission.READ_SMS" />
 
     <application
         android:name=".app.MasroofyApp"

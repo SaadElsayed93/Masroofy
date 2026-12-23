@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -27,6 +28,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -51,6 +53,7 @@ fun AccountsScreen(
     summaries: List<AccountBalanceSummary>,
     privacyMode: Boolean,
     onAccountClick: (String) -> Unit,
+    onDiscoverFromSms: () -> Unit,
     onAddAccount: (String, ProviderType, AccountType, Long?, String?, Long?) -> Unit
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
@@ -96,6 +99,17 @@ fun AccountsScreen(
                     Icon(Icons.Rounded.Add, contentDescription = null)
                     Text("إضافة")
                 }
+            }
+        }
+
+        item {
+            OutlinedButton(
+                onClick = onDiscoverFromSms,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Icon(Icons.Rounded.Sms, contentDescription = null)
+                Text("  اكتشاف حساباتي من رسائل SMS تلقائياً")
             }
         }
 
