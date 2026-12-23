@@ -41,6 +41,9 @@ interface TransactionDao {
         updatedAt: Long = System.currentTimeMillis()
     )
 
+    @Query("DELETE FROM transactions WHERE accountId = :accountId")
+    suspend fun deleteByAccount(accountId: String)
+
     @Query("DELETE FROM transactions")
     suspend fun deleteAll()
 }

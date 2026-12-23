@@ -209,6 +209,12 @@ private fun MasroofyRoot(
                                 selectedAccountId = target.id
                             }
                         },
+                        onDeleteAccount = {
+                            scope.launch {
+                                repository.deleteAccountPermanently(activeSummary.account.id)
+                                selectedAccountId = null
+                            }
+                        },
                         onArchiveAccount = {
                             scope.launch {
                                 repository.archiveAccount(activeSummary.account.id)

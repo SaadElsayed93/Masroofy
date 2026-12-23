@@ -13,12 +13,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.Balance
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Dialpad
 import androidx.compose.material.icons.rounded.MergeType
+import androidx.compose.ui.text.input.KeyboardType
 import com.saad.masroofy.data.local.entities.FinancialAccountEntity
 import androidx.compose.ui.platform.LocalContext
 import com.saad.masroofy.domain.model.ProviderType
@@ -66,10 +69,12 @@ fun AccountDetailScreen(
     onAdjustBalance: (diffMinor: Long, direction: TransactionDirection) -> Unit,
     onLogBalanceInquiry: () -> Unit,
     onMergeIntoAccount: (targetAccount: FinancialAccountEntity) -> Unit = {},
+    onDeleteAccount: () -> Unit = {},
     onArchiveAccount: () -> Unit
 ) {
     var showAdjustDialog by remember { mutableStateOf(false) }
     var showArchiveDialog by remember { mutableStateOf(false) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
     var showMergeDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val account = summary.account
@@ -108,8 +113,13 @@ fun AccountDetailScreen(
                         )
                     }
                 }
-                IconButton(onClick = { showArchiveDialog = true }) {
-                    Icon(Icons.Rounded.Archive, contentDescription = "أرشفة الحساب", tint = VoidedGray)
+                Row {
+                    IconButton(onClick = { showArchiveDialog = true }) {
+                        Icon(Icons.Rounded.Archive, contentDescription = "أرشفة الحساب", tint = VoidedGray)
+                    }
+                    IconButton(onClick = { showDeleteDialog = true }) {
+                        Icon(Icons.Rounded.DeleteOutline, contentDescription = "حذف الحساب", tint = ExpenseRed)
+                    }
                 }
             }
         }
@@ -348,6 +358,23 @@ fun AccountDetailScreen(
         )
     }
 
+    if (showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = { Text("حذف الحساب نهائياً") },
+            text = { Text("هل أنت متأكد من حذف (${account.name}) وجميع معاملاته نهائياً؟ لا يمكن التراجع عن هذا الإجراء.") },
+            confirmButton = {
+                Button(onClick = {
+                    showDeleteDialog = false
+                    onDeleteAccount()
+                }) { Text("حذف نهائي") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) { Text("إلغاء") }
+            }
+        )
+    }
+
     if (showArchiveDialog) {
         AlertDialog(
             onDismissRequest = { showArchiveDialog = false },
@@ -402,8 +429,11 @@ private fun AdjustBalanceDialog(
                 )
                 OutlinedTextField(
                     value = actualText,
-                    onValueChange = { actualText = it },
+                    onValueChange = { input ->
+                        if (input.all { it.isDigit() || it == '.' }) actualText = input
+                    },
                     label = { Text("الرصيد الفعلي الحالي (ج.م)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true
                 )
                 Text(

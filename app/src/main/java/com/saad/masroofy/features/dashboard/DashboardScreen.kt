@@ -383,7 +383,8 @@ fun DashboardScreen(
                 }
             }
         } else {
-            items(transactions.take(5), key = { it.id }) { tx ->
+            val accountMap = summaries.associateBy { it.account.id }
+            items(transactions.take(8), key = { it.id }) { tx ->
                 val isTransfer = tx.type == TransactionType.TRANSFER.name
                 val isIn = tx.direction == TransactionDirection.IN.name
                 val amountColor = when {
@@ -396,6 +397,16 @@ fun DashboardScreen(
                     isIn -> "+"
                     else -> "-"
                 }
+                val accName = accountMap[tx.accountId]?.account?.name ?: ""
+                val titleText = tx.counterpartyName
+                    ?: tx.counterpartyIdentifier
+                    ?: tx.notes
+                    ?: TransactionType.valueOf(tx.type).labelAr
+                val subtitleParts = listOfNotNull(
+                    accName.takeIf { it.isNotBlank() },
+                    if (isTransfer) "تحويل داخلي · مستبعد" else TransactionType.valueOf(tx.type).labelAr,
+                    tx.counterpartyIdentifier?.takeIf { it != titleText }
+                ).joinToString(" · ")
 
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -409,7 +420,10 @@ fun DashboardScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Icon(
                                 imageVector = when {
                                     isTransfer -> Icons.Rounded.SwapHoriz
@@ -422,13 +436,15 @@ fun DashboardScreen(
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
                                 Text(
-                                    text = tx.counterpartyName ?: tx.notes ?: TransactionType.valueOf(tx.type).labelAr,
-                                    style = MaterialTheme.typography.titleMedium
+                                    text = titleText,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    maxLines = 1
                                 )
                                 Text(
-                                    text = if (isTransfer) "تحويل داخلي · مستبعد" else TransactionType.valueOf(tx.type).labelAr,
+                                    text = subtitleParts,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1
                                 )
                             }
                         }

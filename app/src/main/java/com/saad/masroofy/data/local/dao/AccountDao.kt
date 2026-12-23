@@ -25,6 +25,9 @@ interface AccountDao {
     @Query("UPDATE financial_accounts SET isArchived = 1, updatedAt = :updatedAt WHERE id = :id")
     suspend fun archive(id: String, updatedAt: Long = System.currentTimeMillis())
 
+    @Query("DELETE FROM financial_accounts WHERE id = :id")
+    suspend fun deleteById(id: String)
+
     @Query("DELETE FROM financial_accounts")
     suspend fun deleteAll()
 }

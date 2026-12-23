@@ -54,6 +54,11 @@ class MasroofyRepository(private val db: MasroofyDatabase) {
 
     suspend fun archiveAccount(id: String) = accountDao.archive(id)
 
+    suspend fun deleteAccountPermanently(id: String) {
+        transactionDao.deleteByAccount(id)
+        accountDao.deleteById(id)
+    }
+
     /**
      * Merges sourceAccount (e.g. Debit Card 8210) into targetAccount (e.g. Bank Account 1676):
      * moves all transactions, combines masked identifiers as aliases ("1676, 8210"), and archives source.
