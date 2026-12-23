@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -46,7 +47,8 @@ fun SettingsScreen(
     onToggleDarkMode: (Boolean) -> Unit,
     onAddCategory: (nameAr: String, kind: String) -> Unit,
     onUpdateCategory: (CategoryEntity, String) -> Unit,
-    onExportCsv: () -> Unit
+    onExportCsv: () -> Unit,
+    onOpenSmsImport: () -> Unit
 ) {
     var showAddCategory by remember { mutableStateOf(false) }
     var editingCategory by remember { mutableStateOf<CategoryEntity?>(null) }
@@ -136,6 +138,17 @@ fun SettingsScreen(
                         }
                     }
                 }
+            }
+        }
+
+        item {
+            OutlinedButton(
+                onClick = onOpenSmsImport,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Icon(Icons.Rounded.Sms, contentDescription = null)
+                Text("  استيراد ومراجعة رسالة SMS (لصق)")
             }
         }
 

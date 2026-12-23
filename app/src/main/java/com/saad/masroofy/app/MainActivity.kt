@@ -40,6 +40,7 @@ import com.saad.masroofy.features.accounts.AccountDetailScreen
 import com.saad.masroofy.features.accounts.AccountsScreen
 import com.saad.masroofy.features.analytics.AnalyticsScreen
 import com.saad.masroofy.features.dashboard.DashboardScreen
+import com.saad.masroofy.features.import_review.SmsImportReviewSheet
 import com.saad.masroofy.features.settings.SettingsScreen
 import com.saad.masroofy.features.transactions.QuickAddBottomSheet
 import com.saad.masroofy.features.transactions.TransactionsScreen
@@ -83,6 +84,7 @@ private fun MasroofyRoot(
     var selectedAccountId by remember { mutableStateOf<String?>(null) }
     var privacyMode by remember { mutableStateOf(false) }
     var showQuickAdd by remember { mutableStateOf(false) }
+    var showSmsImport by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -207,9 +209,23 @@ private fun MasroofyRoot(
                         putExtra(Intent.EXTRA_TEXT, csv)
                     }
                     context.startActivity(Intent.createChooser(intent, "تصدير معاملات مصروفي (CSV)"))
-                }
+                },
+                onOpenSmsImport = { showSmsImport = true }
             )
         }
+    }
+
+    if (showSmsImport) {
+        SmsImportReviewSheet(
+            accounts = accounts,
+            onDismiss = { showSmsImport = false },
+            onConfirmImport = { accountId, type, direction, amountMinor, counterparty, notes ->
+                scope.launch {
+                    repository.addTransaction(accountId, type, direction, amountMinor, null, counterparty, notes)
+                }
+                showSmsImport = false
+            }
+        )
     }
 
     if (showQuickAdd) {
