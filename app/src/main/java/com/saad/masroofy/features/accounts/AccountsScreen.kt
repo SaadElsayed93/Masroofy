@@ -1,6 +1,7 @@
 package com.saad.masroofy.features.accounts
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -43,6 +44,7 @@ fun AccountsScreen(
     modifier: Modifier = Modifier,
     summaries: List<AccountBalanceSummary>,
     privacyMode: Boolean,
+    onAccountClick: (String) -> Unit,
     onAddAccount: (String, ProviderType, AccountType, Long?, String?) -> Unit
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
@@ -102,7 +104,9 @@ fun AccountsScreen(
         } else {
             items(summaries, key = { it.account.id }) { summary ->
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onAccountClick(summary.account.id) },
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {

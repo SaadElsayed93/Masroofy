@@ -31,7 +31,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.saad.masroofy.core.designsystem.MasroofyTheme
+import com.saad.masroofy.domain.model.TransactionType
 import com.saad.masroofy.domain.usecase.BalanceCalculator
+import com.saad.masroofy.features.accounts.AccountDetailScreen
 import com.saad.masroofy.features.accounts.AccountsScreen
 import com.saad.masroofy.features.analytics.AnalyticsScreen
 import com.saad.masroofy.features.dashboard.DashboardScreen
@@ -75,6 +77,7 @@ private fun MasroofyRoot(
     onToggleDarkMode: (Boolean) -> Unit
 ) {
     var selectedTab by remember { mutableStateOf(MainTab.DASHBOARD) }
+    var selectedAccountId by remember { mutableStateOf<String?>(null) }
     var privacyMode by remember { mutableStateOf(false) }
     var showQuickAdd by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -128,16 +131,43 @@ private fun MasroofyRoot(
                 onViewAccounts = { selectedTab = MainTab.ACCOUNTS },
                 onViewTransactions = { selectedTab = MainTab.TRANSACTIONS }
             )
-            MainTab.ACCOUNTS -> AccountsScreen(
-                modifier = contentModifier,
-                summaries = accountSummaries,
-                privacyMode = privacyMode,
-                onAddAccount = { name, provider, type, openingMinor, masked ->
-                    scope.launch {
-                        repository.addAccount(name, provider, type, openingMinor, masked)
-                    }
+            MainTab.ACCOUNTS -> {
+                val activeSummary = accountSummaries.find { it.account.id == selectedAccountId }
+                if (activeSummary != null) {
+                    AccountDetailScreen(
+                        modifier = contentModifier,
+                        summary = activeSummary,
+                        transactions = transactions.filter { it.accountId == activeSummary.account.id },
+                        privacyMode = privacyMode,
+                        onBack = { selectedAccountId = null },
+                        onAdjustBalance = { diffMinor, direction ->
+                            scope.launch {
+                                repository.addTransaction(
+                                    accountId = activeSummary.account.id,
+                                    type = TransactionType.ADJUSTMENT,
+                                    direction = direction,
+                                    amountMinor = diffMinor,
+                                    categoryId = null,
+                                    counterpartyName = "تسوية رصيد",
+                                    notes = "تسوية الرصيد المحسوب ليطابق الرصيد الفعلي"
+                                )
+                            }
+                        }
+                    )
+                } else {
+                    AccountsScreen(
+                        modifier = contentModifier,
+                        summaries = accountSummaries,
+                        privacyMode = privacyMode,
+                        onAccountClick = { id -> selectedAccountId = id },
+                        onAddAccount = { name, provider, type, openingMinor, masked ->
+                            scope.launch {
+                                repository.addAccount(name, provider, type, openingMinor, masked)
+                            }
+                        }
+                    )
                 }
-            )
+            }
             MainTab.TRANSACTIONS -> TransactionsScreen(
                 modifier = contentModifier,
                 transactions = transactions,

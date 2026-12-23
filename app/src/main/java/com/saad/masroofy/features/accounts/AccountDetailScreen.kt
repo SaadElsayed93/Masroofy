@@ -1,0 +1,298 @@
+package com.saad.masroofy.features.accounts
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Balance
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import com.saad.masroofy.core.designsystem.ExpenseRed
+import com.saad.masroofy.core.designsystem.IncomeGreen
+import com.saad.masroofy.core.designsystem.TransferBlue
+import com.saad.masroofy.core.designsystem.VoidedGray
+import com.saad.masroofy.data.local.entities.TransactionEntity
+import com.saad.masroofy.domain.model.AccountType
+import com.saad.masroofy.domain.model.ReviewStatus
+import com.saad.masroofy.domain.model.TransactionDirection
+import com.saad.masroofy.domain.model.TransactionType
+import com.saad.masroofy.domain.money.MoneyFormatter
+import com.saad.masroofy.domain.usecase.AccountBalanceSummary
+
+@Composable
+fun AccountDetailScreen(
+    modifier: Modifier = Modifier,
+    summary: AccountBalanceSummary,
+    transactions: List<TransactionEntity>,
+    privacyMode: Boolean,
+    onBack: () -> Unit,
+    onAdjustBalance: (diffMinor: Long, direction: TransactionDirection) -> Unit
+) {
+    var showAdjustDialog by remember { mutableStateOf(false) }
+    val account = summary.account
+    val typeLabel = AccountType.valueOf(account.accountType).labelAr
+
+    LazyColumn(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        // Header
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "رجوع")
+                }
+                Column {
+                    Text(account.name, style = MaterialTheme.typography.headlineMedium)
+                    Text(
+                        text = "$typeLabel${account.maskedIdentifier?.let { " · $it" } ?: ""}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        // Balance Summary Card
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "الرصيد المحسوب",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Surface(
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text(
+                                text = "رصيد محسوب",
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = if (summary.calculatedBalanceMinor == null) {
+                            "غير محدد"
+                        } else if (privacyMode) {
+                            "••••••"
+                        } else {
+                            MoneyFormatter.formatMinor(summary.calculatedBalanceMinor)
+                        },
+                        style = MaterialTheme.typography.headlineLarge
+                    )
+
+                    Text(
+                        text = "الرصيد الافتتاحي: ${
+                            account.openingBalanceMinor?.let {
+                                if (privacyMode) "••••" else MoneyFormatter.formatMinor(it)
+                            } ?: "غير محدد"
+                        } · صافي الحركة: ${
+                            if (privacyMode) "••••" else MoneyFormatter.formatMinor(summary.netMovementMinor, showSign = true)
+                        }",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        // Balance Adjustment Button
+        item {
+            OutlinedButton(
+                onClick = { showAdjustDialog = true },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Icon(Icons.Rounded.Balance, contentDescription = null)
+                Text("  تسوية الرصيد")
+            }
+        }
+
+        item {
+            Text(
+                "سجل المعاملات (${transactions.size})",
+                style = MaterialTheme.typography.titleLarge
+            )
+        }
+
+        if (transactions.isEmpty()) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Text(
+                        text = "لا توجد معاملات مسجلة على هذا الحساب بعد.",
+                        modifier = Modifier.padding(16.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        } else {
+            items(transactions, key = { it.id }) { tx ->
+                val isVoided = tx.reviewStatus == ReviewStatus.VOIDED.name
+                val isTransfer = tx.type == TransactionType.TRANSFER.name
+                val isIn = tx.direction == TransactionDirection.IN.name
+                val color = when {
+                    isVoided -> VoidedGray
+                    isTransfer -> TransferBlue
+                    isIn -> IncomeGreen
+                    else -> ExpenseRed
+                }
+                val prefix = when {
+                    isTransfer -> ""
+                    isIn -> "+"
+                    else -> "-"
+                }
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = tx.counterpartyName ?: tx.notes ?: TransactionType.valueOf(tx.type).labelAr,
+                                style = MaterialTheme.typography.titleMedium,
+                                textDecoration = if (isVoided) TextDecoration.LineThrough else null,
+                                color = if (isVoided) VoidedGray else MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = if (isVoided) "ملغاة (VOIDED)" else TransactionType.valueOf(tx.type).labelAr,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Text(
+                            text = if (privacyMode) "••••" else "$prefix${MoneyFormatter.formatMinor(tx.amountMinor)}",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = color,
+                            textDecoration = if (isVoided) TextDecoration.LineThrough else null
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (showAdjustDialog) {
+        AdjustBalanceDialog(
+            currentBalanceMinor = summary.calculatedBalanceMinor ?: summary.netMovementMinor,
+            onDismiss = { showAdjustDialog = false },
+            onConfirm = { actualMinor ->
+                val current = summary.calculatedBalanceMinor ?: summary.netMovementMinor
+                val diff = actualMinor - current
+                if (diff != 0L) {
+                    val dir = if (diff > 0L) TransactionDirection.IN else TransactionDirection.OUT
+                    onAdjustBalance(kotlin.math.abs(diff), dir)
+                }
+                showAdjustDialog = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun AdjustBalanceDialog(
+    currentBalanceMinor: Long,
+    onDismiss: () -> Unit,
+    onConfirm: (Long) -> Unit
+) {
+    var actualText by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("تسوية الرصيد") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    "الرصيد المحسوب حالياً: ${MoneyFormatter.formatMinor(currentBalanceMinor)}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = actualText,
+                    onValueChange = { actualText = it },
+                    label = { Text("الرصيد الفعلي الحالي (ج.م)") },
+                    singleLine = true
+                )
+                Text(
+                    "سيتم إنشاء معاملة تسوية (ADJUSTMENT) تلقائياً بقيمة الفرق.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                val actualMinor = MoneyFormatter.parseToMinor(actualText) ?: return@Button
+                onConfirm(actualMinor)
+            }) {
+                Text("تسوية")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("إلغاء") }
+        }
+    )
+}
