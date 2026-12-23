@@ -19,14 +19,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -47,6 +52,7 @@ import com.saad.masroofy.domain.model.TransactionDirection
 import com.saad.masroofy.domain.model.TransactionType
 import com.saad.masroofy.domain.money.MoneyFormatter
 import com.saad.masroofy.domain.usecase.BalanceCalculator
+import java.util.Calendar
 
 private val ChartPalette = listOf(
     Emerald600,
@@ -57,11 +63,23 @@ private val ChartPalette = listOf(
     Slate400
 )
 
+private enum class AnalyticsPeriod(val labelAr: String, val monthsBack: Int) {
+    THIS_MONTH("هذا الشهر", 1),
+    THREE_MONTHS("3 أشهر", 3),
+    YEAR("سنة", 12)
+}
+
 private data class CategorySlice(
     val name: String,
     val amountMinor: Long,
     val percentage: Float,
     val color: Color
+)
+
+private data class MonthlyBucket(
+    val label: String,
+    val incomeMinor: Long,
+    val expenseMinor: Long
 )
 
 @Composable
@@ -70,15 +88,28 @@ fun AnalyticsScreen(
     transactions: List<TransactionEntity>,
     categories: List<CategoryEntity>
 ) {
-    val income = BalanceCalculator.calculateIncomeMinor(transactions)
-    val expense = BalanceCalculator.calculateExpenseMinor(transactions)
+    var selectedPeriod by remember { mutableStateOf(AnalyticsPeriod.THIS_MONTH) }
+
+    val periodTransactions = remember(transactions, selectedPeriod) {
+        val cal = Calendar.getInstance()
+        cal.add(Calendar.MONTH, -(selectedPeriod.monthsBack - 1))
+        cal.set(Calendar.DAY_OF_MONTH, 1)
+        cal.set(Calendar.HOUR_OF_DAY, 0)
+        cal.set(Calendar.MINUTE, 0)
+        cal.set(Calendar.SECOND, 0)
+        val cutoff = cal.timeInMillis
+        transactions.filter { it.occurredAt >= cutoff }
+    }
+
+    val income = BalanceCalculator.calculateIncomeMinor(periodTransactions)
+    val expense = BalanceCalculator.calculateExpenseMinor(periodTransactions)
     val net = income - expense
 
     val categoryMap = remember(categories) { categories.associateBy { it.id } }
 
-    val slices = remember(transactions, categoryMap, expense) {
+    val slices = remember(periodTransactions, categoryMap, expense) {
         if (expense <= 0L) return@remember emptyList()
-        val grouped = transactions
+        val grouped = periodTransactions
             .filter {
                 it.direction == TransactionDirection.OUT.name &&
                     it.type != TransactionType.TRANSFER.name &&
@@ -100,6 +131,30 @@ fun AnalyticsScreen(
         }
     }
 
+    // Last 6 months trend buckets (Stage 5.2)
+    val monthlyBuckets = remember(transactions) {
+        val arabicMonths = listOf("يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر")
+        val result = mutableListOf<MonthlyBucket>()
+        val now = Calendar.getInstance()
+        for (i in 5 downTo 0) {
+            val c = (now.clone() as Calendar).apply { add(Calendar.MONTH, -i) }
+            val y = c.get(Calendar.YEAR)
+            val m = c.get(Calendar.MONTH)
+            val monthTxs = transactions.filter { tx ->
+                val tc = Calendar.getInstance().apply { timeInMillis = tx.occurredAt }
+                tc.get(Calendar.YEAR) == y && tc.get(Calendar.MONTH) == m
+            }
+            result.add(
+                MonthlyBucket(
+                    label = arabicMonths[m],
+                    incomeMinor = BalanceCalculator.calculateIncomeMinor(monthTxs),
+                    expenseMinor = BalanceCalculator.calculateExpenseMinor(monthTxs)
+                )
+            )
+        }
+        result
+    }
+
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
@@ -114,6 +169,19 @@ fun AnalyticsScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+
+        // Period Filter Chips (Stage 5.3)
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AnalyticsPeriod.entries.forEach { period ->
+                    FilterChip(
+                        selected = selectedPeriod == period,
+                        onClick = { selectedPeriod = period },
+                        label = { Text(period.labelAr) }
+                    )
+                }
+            }
         }
 
         // Income vs Expense Card
@@ -170,7 +238,7 @@ fun AnalyticsScreen(
                     Text("المصروف حسب الفئة", style = MaterialTheme.typography.titleLarge)
                     if (slices.isEmpty()) {
                         Text(
-                            "لا توجد مصروفات مسجلة لعرض توزيع الفئات بعد.",
+                            "لا توجد مصروفات مسجلة في هذه الفترة لعرض توزيع الفئات.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -249,6 +317,80 @@ fun AnalyticsScreen(
                                     }
                                 }
                             }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Monthly Trend Bar Chart (Stage 5.2)
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("الاتجاه الشهري", style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            "آخر 6 أشهر",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    val maxVal = monthlyBuckets.maxOfOrNull { maxOf(it.incomeMinor, it.expenseMinor) }?.coerceAtLeast(1L) ?: 1L
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(140.dp)
+                    ) {
+                        val groupWidth = size.width / monthlyBuckets.size
+                        val barWidth = (groupWidth * 0.28f).coerceAtMost(24.dp.toPx())
+                        val gap = 4.dp.toPx()
+
+                        monthlyBuckets.forEachIndexed { idx, bucket ->
+                            val centerX = groupWidth * idx + groupWidth / 2f
+                            val incHeight = (bucket.incomeMinor.toFloat() / maxVal.toFloat()) * size.height
+                            val expHeight = (bucket.expenseMinor.toFloat() / maxVal.toFloat()) * size.height
+
+                            if (incHeight > 0f) {
+                                drawRoundRect(
+                                    color = IncomeGreen,
+                                    topLeft = Offset(centerX - barWidth - gap / 2f, size.height - incHeight),
+                                    size = Size(barWidth, incHeight),
+                                    cornerRadius = CornerRadius(6f, 6f)
+                                )
+                            }
+                            if (expHeight > 0f) {
+                                drawRoundRect(
+                                    color = ExpenseRed,
+                                    topLeft = Offset(centerX + gap / 2f, size.height - expHeight),
+                                    size = Size(barWidth, expHeight),
+                                    cornerRadius = CornerRadius(6f, 6f)
+                                )
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceAround
+                    ) {
+                        monthlyBuckets.forEach { bucket ->
+                            Text(
+                                text = bucket.label,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                 }
