@@ -1,5 +1,7 @@
 package com.saad.masroofy.features.accounts
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,6 +17,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.Balance
+import androidx.compose.material.icons.rounded.Dialpad
+import androidx.compose.ui.platform.LocalContext
+import com.saad.masroofy.domain.model.ProviderType
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -60,8 +65,15 @@ fun AccountDetailScreen(
 ) {
     var showAdjustDialog by remember { mutableStateOf(false) }
     var showArchiveDialog by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     val account = summary.account
     val typeLabel = AccountType.valueOf(account.accountType).labelAr
+    val ussdCode = when (runCatching { ProviderType.valueOf(account.provider) }.getOrNull()) {
+        ProviderType.VODAFONE -> "*9*13#"
+        ProviderType.ORANGE -> "#7115#"
+        ProviderType.ETISALAT -> "*777#"
+        else -> null
+    }
 
     LazyColumn(
         modifier = modifier
@@ -156,15 +168,31 @@ fun AccountDetailScreen(
             }
         }
 
-        // Balance Adjustment Button
+        // Balance Adjustment & USSD Balance Query Buttons
         item {
-            OutlinedButton(
-                onClick = { showAdjustDialog = true },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                Icon(Icons.Rounded.Balance, contentDescription = null)
-                Text("  تسوية الرصيد")
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = { showAdjustDialog = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Icon(Icons.Rounded.Balance, contentDescription = null)
+                    Text("  تسوية الرصيد")
+                }
+                if (ussdCode != null) {
+                    Button(
+                        onClick = {
+                            val encoded = Uri.encode(ussdCode)
+                            val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$encoded"))
+                            context.startActivity(intent)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Icon(Icons.Rounded.Dialpad, contentDescription = null)
+                        Text("  استعلام عن الرصيد الآن ($ussdCode)")
+                    }
+                }
             }
         }
 

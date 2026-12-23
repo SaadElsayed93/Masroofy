@@ -259,12 +259,14 @@ private fun MasroofyRoot(
                             openingBalanceMinor = candidate.openingBalanceMinor,
                             maskedIdentifier = candidate.maskedIdentifier
                         )
-                        candidate.transactions.forEach { tx ->
+                        candidate.previews.forEach { prev ->
+                            val tx = prev.parseResult
                             val saved = repository.importParsedTransaction(
                                 accountId = accountId,
                                 type = tx.transactionType ?: TransactionType.OTHER,
                                 direction = tx.direction ?: com.saad.masroofy.domain.model.TransactionDirection.OUT,
                                 amountMinor = tx.amountMinor ?: 0L,
+                                occurredAtMillis = prev.receivedAtMillis,
                                 counterpartyIdentifier = tx.counterpartyIdentifier,
                                 referenceNumber = tx.referenceNumber,
                                 balanceAfterMinor = tx.balanceAfterMinor,

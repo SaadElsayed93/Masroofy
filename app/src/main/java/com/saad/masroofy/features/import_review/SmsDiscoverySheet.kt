@@ -68,6 +68,7 @@ fun SmsDiscoverySheet(
     var hasScanned by remember { mutableStateOf(false) }
     var candidates by remember { mutableStateOf<List<DiscoveredAccountCandidate>>(emptyList()) }
     var editingIndex by remember { mutableStateOf<Int?>(null) }
+    var expandedIndex by remember { mutableStateOf<Int?>(null) }
 
     fun startScan() {
         isScanning = true
@@ -142,49 +143,83 @@ fun SmsDiscoverySheet(
                     )
 
                     candidates.forEachIndexed { index, item ->
+                        val isExpanded = expandedIndex == index
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(14.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
+                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(
+                                    modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.weight(1f)
+                                    horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                    Checkbox(
-                                        checked = item.isSelected,
-                                        onCheckedChange = { checked ->
-                                            candidates = candidates.toMutableList().also {
-                                                it[index] = item.copy(isSelected = checked)
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Checkbox(
+                                            checked = item.isSelected,
+                                            onCheckedChange = { checked ->
+                                                candidates = candidates.toMutableList().also {
+                                                    it[index] = item.copy(isSelected = checked)
+                                                }
+                                            }
+                                        )
+                                        Column {
+                                            Text(item.name, style = MaterialTheme.typography.titleMedium)
+                                            val masked = item.maskedIdentifier?.let { " · •••• $it" } ?: ""
+                                            Text(
+                                                text = "${item.accountType.labelAr}$masked · ${item.previews.size} رسالة",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            item.latestReportedBalanceMinor?.let { bal ->
+                                                Text(
+                                                    text = "آخر رصيد مرصود: ${MoneyFormatter.formatMinor(bal)}",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.primary
+                                                )
                                             }
                                         }
-                                    )
-                                    Column {
-                                        Text(item.name, style = MaterialTheme.typography.titleMedium)
-                                        val masked = item.maskedIdentifier?.let { " · •••• $it" } ?: ""
-                                        Text(
-                                            text = "${item.accountType.labelAr}$masked · ${item.transactions.size} معاملة",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        item.openingBalanceMinor?.let { bal ->
-                                            Text(
-                                                text = "آخر رصيد مرصود: ${MoneyFormatter.formatMinor(bal)}",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.primary
-                                            )
-                                        }
+                                    }
+                                    IconButton(onClick = { editingIndex = index }) {
+                                        Icon(Icons.Rounded.Edit, contentDescription = "تعديل بيانات الحساب")
                                     }
                                 }
-                                IconButton(onClick = { editingIndex = index }) {
-                                    Icon(Icons.Rounded.Edit, contentDescription = "تعديل بيانات الحساب")
+
+                                TextButton(
+                                    onClick = { expandedIndex = if (isExpanded) null else index }
+                                ) {
+                                    Text(if (isExpanded) "إخفاء الرسائل" else "عرض رسائل المحفظة (${item.previews.size})")
+                                }
+
+                                if (isExpanded) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        item.previews.take(15).forEach { prev ->
+                                            val amt = prev.parseResult.amountMinor ?: 0L
+                                            val dirSign = if (prev.parseResult.direction == com.saad.masroofy.domain.model.TransactionDirection.IN) "+" else "-"
+                                            Card(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                shape = RoundedCornerShape(10.dp),
+                                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                                            ) {
+                                                Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                    Text(
+                                                        text = "$dirSign${MoneyFormatter.formatMinor(amt)} · ${prev.sender}",
+                                                        style = MaterialTheme.typography.labelMedium,
+                                                        color = MaterialTheme.colorScheme.primary
+                                                    )
+                                                    Text(
+                                                        text = prev.bodySnippet,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
