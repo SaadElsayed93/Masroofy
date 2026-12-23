@@ -1,0 +1,158 @@
+package com.saad.masroofy.data.repository
+
+import com.saad.masroofy.data.local.MasroofyDatabase
+import com.saad.masroofy.data.local.entities.CategoryEntity
+import com.saad.masroofy.data.local.entities.FinancialAccountEntity
+import com.saad.masroofy.data.local.entities.TransactionEntity
+import com.saad.masroofy.domain.model.AccountType
+import com.saad.masroofy.domain.model.ProviderType
+import com.saad.masroofy.domain.model.ReviewStatus
+import com.saad.masroofy.domain.model.TransactionDirection
+import com.saad.masroofy.domain.model.TransactionSource
+import com.saad.masroofy.domain.model.TransactionType
+import kotlinx.coroutines.flow.Flow
+import java.util.UUID
+
+class MasroofyRepository(private val db: MasroofyDatabase) {
+    private val accountDao = db.accountDao()
+    private val transactionDao = db.transactionDao()
+    private val categoryDao = db.categoryDao()
+
+    fun observeAccounts(): Flow<List<FinancialAccountEntity>> = accountDao.observeActiveAccounts()
+    fun observeAccount(id: String): Flow<FinancialAccountEntity?> = accountDao.observeById(id)
+    fun observeTransactions(): Flow<List<TransactionEntity>> = transactionDao.observeAll()
+    fun observeTransactionsForAccount(accountId: String): Flow<List<TransactionEntity>> =
+        transactionDao.observeByAccount(accountId)
+    fun observeCategories(): Flow<List<CategoryEntity>> = categoryDao.observeAll()
+
+    suspend fun addAccount(
+        name: String,
+        provider: ProviderType,
+        accountType: AccountType,
+        openingBalanceMinor: Long?,
+        maskedIdentifier: String? = null,
+        creditLimitMinor: Long? = null
+    ) {
+        val now = System.currentTimeMillis()
+        accountDao.upsert(
+            FinancialAccountEntity(
+                id = UUID.randomUUID().toString(),
+                name = name.trim(),
+                provider = provider.name,
+                accountType = accountType.name,
+                maskedIdentifier = maskedIdentifier?.takeIf { it.isNotBlank() },
+                openingBalanceMinor = openingBalanceMinor,
+                openingBalanceDate = if (openingBalanceMinor != null) now else null,
+                creditLimitMinor = creditLimitMinor,
+                createdAt = now,
+                updatedAt = now
+            )
+        )
+    }
+
+    suspend fun addTransaction(
+        accountId: String,
+        type: TransactionType,
+        direction: TransactionDirection,
+        amountMinor: Long,
+        categoryId: String?,
+        counterpartyName: String?,
+        notes: String?
+    ) {
+        val now = System.currentTimeMillis()
+        transactionDao.upsert(
+            TransactionEntity(
+                id = UUID.randomUUID().toString(),
+                accountId = accountId,
+                type = type.name,
+                direction = direction.name,
+                amountMinor = amountMinor,
+                occurredAt = now,
+                counterpartyName = counterpartyName?.takeIf { it.isNotBlank() },
+                categoryId = categoryId,
+                source = TransactionSource.MANUAL.name,
+                reviewStatus = ReviewStatus.CONFIRMED.name,
+                notes = notes?.takeIf { it.isNotBlank() },
+                createdAt = now,
+                updatedAt = now
+            )
+        )
+    }
+
+    /**
+     * Records an internal transfer as two linked ledger entries (OUT from source, IN to destination),
+     * plus an optional separate FEE expense transaction on the source account.
+     */
+    suspend fun addInternalTransfer(
+        sourceAccountId: String,
+        destinationAccountId: String,
+        amountMinor: Long,
+        feeMinor: Long = 0L,
+        notes: String? = null
+    ) {
+        val now = System.currentTimeMillis()
+        val groupId = UUID.randomUUID().toString()
+        val entries = mutableListOf(
+            TransactionEntity(
+                id = UUID.randomUUID().toString(),
+                accountId = sourceAccountId,
+                type = TransactionType.TRANSFER.name,
+                direction = TransactionDirection.OUT.name,
+                amountMinor = amountMinor,
+                occurredAt = now,
+                categoryId = "cat_transfer",
+                transferGroupId = groupId,
+                notes = notes?.takeIf { it.isNotBlank() },
+                createdAt = now,
+                updatedAt = now
+            ),
+            TransactionEntity(
+                id = UUID.randomUUID().toString(),
+                accountId = destinationAccountId,
+                type = TransactionType.TRANSFER.name,
+                direction = TransactionDirection.IN.name,
+                amountMinor = amountMinor,
+                occurredAt = now,
+                categoryId = "cat_transfer",
+                transferGroupId = groupId,
+                notes = notes?.takeIf { it.isNotBlank() },
+                createdAt = now,
+                updatedAt = now
+            )
+        )
+        if (feeMinor > 0L) {
+            entries.add(
+                TransactionEntity(
+                    id = UUID.randomUUID().toString(),
+                    accountId = sourceAccountId,
+                    type = TransactionType.FEE.name,
+                    direction = TransactionDirection.OUT.name,
+                    amountMinor = feeMinor,
+                    occurredAt = now,
+                    categoryId = "cat_fees",
+                    transferGroupId = groupId,
+                    notes = "رسوم تحويل",
+                    createdAt = now,
+                    updatedAt = now
+                )
+            )
+        }
+        transactionDao.upsertAll(entries)
+    }
+
+    suspend fun voidTransaction(id: String) = transactionDao.voidById(id)
+
+    suspend fun deleteManualTransaction(id: String) = transactionDao.deleteManualById(id)
+
+    suspend fun addCategory(nameAr: String, kind: String, iconKey: String = "more_horiz") {
+        categoryDao.upsert(
+            CategoryEntity(
+                id = "cat_${UUID.randomUUID()}",
+                nameAr = nameAr.trim(),
+                kind = kind,
+                iconKey = iconKey,
+                isSystem = false
+            )
+        )
+    }
+}

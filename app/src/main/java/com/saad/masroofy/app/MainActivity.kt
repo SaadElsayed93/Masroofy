@@ -1,0 +1,183 @@
+package com.saad.masroofy.app
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.saad.masroofy.core.designsystem.MasroofyTheme
+import com.saad.masroofy.domain.usecase.BalanceCalculator
+import com.saad.masroofy.features.accounts.AccountsScreen
+import com.saad.masroofy.features.analytics.AnalyticsScreen
+import com.saad.masroofy.features.dashboard.DashboardScreen
+import com.saad.masroofy.features.settings.SettingsScreen
+import com.saad.masroofy.features.transactions.QuickAddBottomSheet
+import com.saad.masroofy.features.transactions.TransactionsScreen
+import kotlinx.coroutines.launch
+
+enum class MainTab(val labelAr: String, val icon: ImageVector) {
+    DASHBOARD("الرئيسية", Icons.Rounded.Home),
+    ACCOUNTS("الحسابات", Icons.Rounded.AccountBalanceWallet),
+    TRANSACTIONS("المعاملات", Icons.Rounded.ReceiptLong),
+    ANALYTICS("التقارير", Icons.Rounded.BarChart),
+    SETTINGS("الإعدادات", Icons.Rounded.Settings)
+}
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        val repository = (application as MasroofyApp).repository
+
+        setContent {
+            var isDarkMode by remember { mutableStateOf(false) }
+
+            MasroofyTheme(darkTheme = isDarkMode) {
+                MasroofyRoot(
+                    repository = repository,
+                    isDarkMode = isDarkMode,
+                    onToggleDarkMode = { isDarkMode = it }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MasroofyRoot(
+    repository: com.saad.masroofy.data.repository.MasroofyRepository,
+    isDarkMode: Boolean,
+    onToggleDarkMode: (Boolean) -> Unit
+) {
+    var selectedTab by remember { mutableStateOf(MainTab.DASHBOARD) }
+    var privacyMode by remember { mutableStateOf(false) }
+    var showQuickAdd by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    val accounts by repository.observeAccounts().collectAsState(initial = emptyList())
+    val transactions by repository.observeTransactions().collectAsState(initial = emptyList())
+    val categories by repository.observeCategories().collectAsState(initial = emptyList())
+
+    val accountSummaries = remember(accounts, transactions) {
+        accounts.map { BalanceCalculator.calculateForAccount(it, transactions) }
+    }
+
+    Scaffold(
+        floatingActionButton = {
+            if (selectedTab == MainTab.DASHBOARD || selectedTab == MainTab.TRANSACTIONS) {
+                FloatingActionButton(
+                    onClick = { showQuickAdd = true },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = Color.White
+                ) {
+                    Icon(Icons.Rounded.Add, contentDescription = "إضافة معاملة")
+                }
+            }
+        },
+        bottomBar = {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                MainTab.entries.forEach { tab ->
+                    NavigationBarItem(
+                        selected = selectedTab == tab,
+                        onClick = { selectedTab = tab },
+                        icon = { Icon(tab.icon, contentDescription = tab.labelAr) },
+                        label = { Text(tab.labelAr, style = MaterialTheme.typography.labelSmall) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                        )
+                    )
+                }
+            }
+        }
+    ) { padding ->
+        val contentModifier = Modifier.padding(padding)
+        when (selectedTab) {
+            MainTab.DASHBOARD -> DashboardScreen(
+                modifier = contentModifier,
+                summaries = accountSummaries,
+                transactions = transactions,
+                privacyMode = privacyMode,
+                onTogglePrivacy = { privacyMode = !privacyMode },
+                onViewAccounts = { selectedTab = MainTab.ACCOUNTS },
+                onViewTransactions = { selectedTab = MainTab.TRANSACTIONS }
+            )
+            MainTab.ACCOUNTS -> AccountsScreen(
+                modifier = contentModifier,
+                summaries = accountSummaries,
+                privacyMode = privacyMode,
+                onAddAccount = { name, provider, type, openingMinor, masked ->
+                    scope.launch {
+                        repository.addAccount(name, provider, type, openingMinor, masked)
+                    }
+                }
+            )
+            MainTab.TRANSACTIONS -> TransactionsScreen(
+                modifier = contentModifier,
+                transactions = transactions,
+                accounts = accounts,
+                categories = categories,
+                onAddClick = { showQuickAdd = true },
+                onVoidTransaction = { id -> scope.launch { repository.voidTransaction(id) } },
+                onDeleteTransaction = { id -> scope.launch { repository.deleteManualTransaction(id) } }
+            )
+            MainTab.ANALYTICS -> AnalyticsScreen(
+                modifier = contentModifier,
+                transactions = transactions,
+                categories = categories
+            )
+            MainTab.SETTINGS -> SettingsScreen(
+                modifier = contentModifier,
+                categories = categories,
+                isDarkMode = isDarkMode,
+                onToggleDarkMode = onToggleDarkMode
+            )
+        }
+    }
+
+    if (showQuickAdd) {
+        QuickAddBottomSheet(
+            accounts = accounts,
+            categories = categories,
+            onDismiss = { showQuickAdd = false },
+            onSaveTransaction = { accountId, type, direction, amountMinor, categoryId, counterparty, notes ->
+                scope.launch {
+                    repository.addTransaction(accountId, type, direction, amountMinor, categoryId, counterparty, notes)
+                }
+                showQuickAdd = false
+            },
+            onSaveTransfer = { sourceId, destId, amountMinor, feeMinor, notes ->
+                scope.launch {
+                    repository.addInternalTransfer(sourceId, destId, amountMinor, feeMinor, notes)
+                }
+                showQuickAdd = false
+            }
+        )
+    }
+}
