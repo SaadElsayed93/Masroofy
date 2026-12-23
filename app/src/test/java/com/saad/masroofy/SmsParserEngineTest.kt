@@ -158,6 +158,22 @@ class SmsParserEngineTest {
     }
 
     @Test
+    fun vodafoneCash_extractsRegisteredName_arabicAndEnglish() {
+        val enMsg = RawMessageInput(
+            sender = "VF-Cash",
+            body = "تم استلام مبلغ 1000.00 جنيه من 01154887229؛ المسجل بإسم ELSAYED SAAD ABOYEHIA على رقم محفظتك 01205019507. رصيدك الحالي: 1213.76 جنيه",
+            receivedAtMillis = sampleTime
+        )
+        val arMsg = RawMessageInput(
+            sender = "VF-Cash",
+            body = "تم استلام مبلغ 1000.00 جنيه من رقم 01204930043 المسجل بإسم السيد سعد ابويحيى محمد كريم على رقم محفظتك 01205019507. رصيدك الحالي: 1876.76 جنيه",
+            receivedAtMillis = sampleTime
+        )
+        assertEquals("ELSAYED SAAD ABOYEHIA", engine.parse(enMsg).counterpartyName)
+        assertEquals("السيد سعد ابويحيى محمد كريم", engine.parse(arMsg).counterpartyName)
+    }
+
+    @Test
     fun duplicateMessage_producesIdenticalFingerprint() {
         val msg1 = RawMessageInput("VF-Cash", "تم تحويل 100 ج.م", sampleTime)
         val msg2 = RawMessageInput("VF-Cash", "تم تحويل 100 ج.م", sampleTime + 5_000L)

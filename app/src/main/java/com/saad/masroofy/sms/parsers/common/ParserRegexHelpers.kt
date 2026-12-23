@@ -48,6 +48,8 @@ object ParserRegexHelpers {
     }
 
     private val counterpartyNamePatterns = listOf(
+        // Vodafone Cash / Wallet exact pattern: "المسجل بإسم <Arabic or English Name> على رقم محفظتك..."
+        Regex("""المسجل\s+ب[إاأ]سم\s+([\u0600-\u06FFA-Za-z][\u0600-\u06FFA-Za-z .\-]{1,45})"""),
         Regex("""(?:at|from|to)\s+([A-Za-z][A-Za-z0-9 &.\-]{1,32})""", RegexOption.IGNORE_CASE),
         Regex("""(?:من|إلى|الى|لـ)\s+([\u0600-\u06FF][\u0600-\u06FF ]{1,30})""")
     )
@@ -65,7 +67,7 @@ object ParserRegexHelpers {
         for (regex in counterpartyNamePatterns) {
             val match = regex.find(body)?.groupValues?.getOrNull(1)?.trim() ?: continue
             val cleaned = match
-                .replace(Regex("""\s+(?:بنجاح|برقم|رقم|في|يوم|على|on|in|with|ref|avail).*$""", RegexOption.IGNORE_CASE), "")
+                .replace(Regex("""\s+(?:على|علي|بتاريخ|بنجاح|برقم|رقم|في|يوم|on|in|with|ref|avail).*$""", RegexOption.IGNORE_CASE), "")
                 .trim(' ', '.', ',', ':', '-', '،', '؛')
             val isStopword = counterpartyStopwords.any { sw ->
                 cleaned.equals(sw, ignoreCase = true) || cleaned.startsWith("$sw ")
