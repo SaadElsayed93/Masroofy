@@ -76,8 +76,10 @@ class EgyptianBankParser : FinancialMessageParser {
             body.contains("refund", ignoreCase = true) || body.contains("reversed", ignoreCase = true) || body.contains("تم استرداد") || body.contains("إلغاء معاملة") ->
                 TransactionType.REFUND to TransactionDirection.IN
             body.contains("credited", ignoreCase = true) || body.contains("deposited", ignoreCase = true) || body.contains("received", ignoreCase = true) ||
-                body.contains("تم إضافة") || body.contains("تم اضافة") || body.contains("تم استلام") || body.contains("تم إيداع") || body.contains("تم ايداع") ->
+                body.contains("تم إضافة") || body.contains("تم اضافة") || body.contains("تم استلام") || body.contains("تم إستلام") || body.contains("تم إيداع") || body.contains("تم ايداع") ->
                 TransactionType.TRANSFER to TransactionDirection.IN
+            body.contains("تم شحن") ->
+                TransactionType.BILL_PAYMENT to TransactionDirection.OUT
             body.contains("ATM", ignoreCase = true) || body.contains("withdrawn", ignoreCase = true) || body.contains("withdrawal", ignoreCase = true) || body.contains("تم سحب") ->
                 TransactionType.CASH_WITHDRAWAL to TransactionDirection.OUT
             body.contains("purchase", ignoreCase = true) || body.contains("POS", ignoreCase = true) || body.contains("spent", ignoreCase = true) ||

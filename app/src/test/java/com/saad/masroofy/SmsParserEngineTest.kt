@@ -174,6 +174,38 @@ class SmsParserEngineTest {
     }
 
     @Test
+    fun etisalatMoney_rechargeWithHeaderAd_extractsRealAmountNot100k() {
+        val msg = RawMessageInput(
+            sender = "et money",
+            body = "معاملاتك على e&money ممكن تكسبك 100,000 جنيه\nتم شحن 16.50ج.م لرقم 01281638381 من محفظة e& money.\nرصيد محفظتك الحالي 8.91ج.م",
+            receivedAtMillis = sampleTime
+        )
+        val result = engine.parse(msg)
+        assertTrue(result.isFinancialTransaction)
+        assertEquals(ProviderType.ETISALAT, result.provider)
+        assertEquals(TransactionType.BILL_PAYMENT, result.transactionType)
+        assertEquals(TransactionDirection.OUT, result.direction)
+        assertEquals(1650L, result.amountMinor)
+        assertEquals(891L, result.balanceAfterMinor)
+        assertEquals("01281638381", result.counterpartyIdentifier)
+    }
+
+    @Test
+    fun etisalatMoney_incomingWithHamza_extractsNameAndBalance() {
+        val msg = RawMessageInput(
+            sender = "et money",
+            body = "تم إستلام مبلغ 20.00 ج.م من رقم 01205019507 المسجل باسم Saad A ABWYHY بنجاح. رصيد محفظتك الحالى 25.41 ج.م.",
+            receivedAtMillis = sampleTime
+        )
+        val result = engine.parse(msg)
+        assertTrue(result.isFinancialTransaction)
+        assertEquals(TransactionDirection.IN, result.direction)
+        assertEquals(2000L, result.amountMinor)
+        assertEquals(2541L, result.balanceAfterMinor)
+        assertEquals("Saad A ABWYHY", result.counterpartyName)
+    }
+
+    @Test
     fun duplicateMessage_producesIdenticalFingerprint() {
         val msg1 = RawMessageInput("VF-Cash", "تم تحويل 100 ج.م", sampleTime)
         val msg2 = RawMessageInput("VF-Cash", "تم تحويل 100 ج.م", sampleTime + 5_000L)

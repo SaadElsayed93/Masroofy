@@ -64,6 +64,8 @@ object MessageNormalizer {
         // If it contains a real executed transaction confirmation + balance/reference, don't reject just because of a footer ad!
         val hasHardExecution = normalizedBody.contains("تم تحويل مبلغ") ||
             normalizedBody.contains("تم استلام مبلغ") ||
+            normalizedBody.contains("تم إستلام مبلغ") ||
+            normalizedBody.contains("تم شحن") ||
             normalizedBody.contains("تم سحب مبلغ") ||
             normalizedBody.contains("تم إيداع مبلغ") ||
             normalizedBody.contains("تم ايداع مبلغ") ||

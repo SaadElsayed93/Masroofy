@@ -79,7 +79,14 @@ object ParserRegexHelpers {
         return null
     }
 
+    private val executedAmountRegex = Regex(
+        """(?:تم\s*(?:تحويل|استلام|إستلام|سحب|إيداع|ايداع|شحن|دفع|خصم|إضافة|اضافة)\s*(?:مبلغ)?|charged|spent|amount\s*of|transaction\s*of|purchase\s*of)\s*(?:EGP|LE|L\.E\.?)?\s*($NUMBER_PATTERN)""",
+        RegexOption.IGNORE_CASE
+    )
+
     fun extractFirstAmountMinor(body: String): Long? {
+        val execMatch = executedAmountRegex.find(body)?.groupValues?.getOrNull(1)
+        if (execMatch != null) return MoneyFormatter.parseToMinor(execMatch)
         val m1 = amountWithCurrency.find(body)?.groupValues?.getOrNull(1)
         val m2 = currencyBeforeAmount.find(body)?.groupValues?.getOrNull(1)
         val raw = m1 ?: m2 ?: return null
