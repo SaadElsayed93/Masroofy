@@ -36,6 +36,8 @@ class EgyptianBankParser : FinancialMessageParser {
         val balanceAfter = ParserRegexHelpers.extractBalanceAfterMinor(body)
         val fee = ParserRegexHelpers.extractFeeMinor(body)
         val ref = ParserRegexHelpers.extractReference(body)
+        val phone = ParserRegexHelpers.extractPhoneNumber(body)
+        val counterpartyName = ParserRegexHelpers.extractCounterpartyName(body)
 
         val (type, direction) = when {
             body.contains("refund", ignoreCase = true) || body.contains("استرداد") || body.contains("إلغاء معاملة") ->
@@ -75,6 +77,8 @@ class EgyptianBankParser : FinancialMessageParser {
             direction = direction,
             amountMinor = amount,
             occurredAtMillis = message.receivedAtMillis,
+            counterpartyName = counterpartyName,
+            counterpartyIdentifier = phone,
             referenceNumber = ref,
             balanceAfterMinor = balanceAfter,
             feeMinor = fee,

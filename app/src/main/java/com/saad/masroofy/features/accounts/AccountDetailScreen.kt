@@ -153,6 +153,34 @@ fun AccountDetailScreen(
                         style = MaterialTheme.typography.headlineLarge
                     )
 
+                    val latestProviderBalance = transactions.firstOrNull { it.balanceAfterMinor != null }?.balanceAfterMinor
+                    if (latestProviderBalance != null) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "الرصيد المبلّغ من المزود (آخر رسالة)",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = if (privacyMode) "••••••" else MoneyFormatter.formatMinor(latestProviderBalance),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    }
+
                     Text(
                         text = "الرصيد الافتتاحي: ${
                             account.openingBalanceMinor?.let {

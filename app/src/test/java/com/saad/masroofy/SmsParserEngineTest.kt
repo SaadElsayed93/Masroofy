@@ -36,7 +36,7 @@ class SmsParserEngineTest {
         assertEquals(150050L, result.amountMinor)
         assertEquals(412050L, result.balanceAfterMinor)
         assertEquals("VF998811", result.referenceNumber)
-        assertEquals("010••••1234", result.counterpartyIdentifier)
+        assertEquals("01000001234", result.counterpartyIdentifier)
         assertEquals(ParseConfidence.HIGH, result.confidence)
         assertEquals(ReviewStatus.CONFIRMED, result.recommendedReviewStatus)
     }
@@ -70,6 +70,7 @@ class SmsParserEngineTest {
         assertEquals(TransactionDirection.OUT, result.direction)
         assertEquals(85000L, result.amountMinor)
         assertEquals(1240000L, result.balanceAfterMinor)
+        assertEquals("CARREFOUR", result.counterpartyName)
     }
 
     @Test

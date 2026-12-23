@@ -30,7 +30,8 @@ class VodafoneCashParser : FinancialMessageParser {
         val balanceAfter = ParserRegexHelpers.extractBalanceAfterMinor(body)
         val fee = ParserRegexHelpers.extractFeeMinor(body)
         val ref = ParserRegexHelpers.extractReference(body)
-        val maskedPhone = ParserRegexHelpers.extractMaskedPhone(body)
+        val phone = ParserRegexHelpers.extractPhoneNumber(body)
+        val counterpartyName = ParserRegexHelpers.extractCounterpartyName(body)
 
         val (type, direction) = when {
             body.contains("تم استلام") || body.contains("استلمت") || body.contains("received", ignoreCase = true) ->
@@ -72,7 +73,8 @@ class VodafoneCashParser : FinancialMessageParser {
             direction = direction,
             amountMinor = amount,
             occurredAtMillis = message.receivedAtMillis,
-            counterpartyIdentifier = maskedPhone,
+            counterpartyName = counterpartyName,
+            counterpartyIdentifier = phone,
             referenceNumber = ref,
             balanceAfterMinor = balanceAfter,
             feeMinor = fee,

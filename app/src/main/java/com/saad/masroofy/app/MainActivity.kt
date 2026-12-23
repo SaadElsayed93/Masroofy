@@ -267,6 +267,7 @@ private fun MasroofyRoot(
                                 direction = tx.direction ?: com.saad.masroofy.domain.model.TransactionDirection.OUT,
                                 amountMinor = tx.amountMinor ?: 0L,
                                 occurredAtMillis = prev.receivedAtMillis,
+                                counterpartyName = tx.counterpartyName,
                                 counterpartyIdentifier = tx.counterpartyIdentifier,
                                 referenceNumber = tx.referenceNumber,
                                 balanceAfterMinor = tx.balanceAfterMinor,

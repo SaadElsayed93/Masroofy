@@ -16,7 +16,7 @@ object ParserRegexHelpers {
     )
 
     private val balanceRegex = Regex(
-        """(?:رصيدك\s*(?:الحالي|المتبقي|بعد\s*العملية)?|الرصيد\s*(?:الحالي|المتبقي)?|avail(?:able)?\s*bal(?:ance)?|balance)\s*[:\-]?\s*(?:EGP|LE)?\s*($NUMBER_PATTERN)""",
+        """(?:رصيدك\s*(?:الحالي|المتبقي|الان|الآن|بعد\s*العملية|الجديد)?|الرصيد\s*(?:الحالي|المتبقي|المتاح|الجديد)?|avail(?:able)?\s*bal(?:ance)?|new\s*bal(?:ance)?|remaining\s*bal(?:ance)?|balance)\s*[:\-]?\s*(?:EGP|LE)?\s*($NUMBER_PATTERN)""",
         RegexOption.IGNORE_CASE
     )
 
@@ -31,6 +31,28 @@ object ParserRegexHelpers {
     )
 
     private val phoneRegex = Regex("""\b(01[0125]\d{8})\b""")
+
+    private val counterpartyNamePatterns = listOf(
+        Regex("""(?:at|from|to)\s+([A-Za-z][A-Za-z0-9 &.\-]{1,32})""", RegexOption.IGNORE_CASE),
+        Regex("""(?:من|إلى|الى|لـ)\s+([\u0600-\u06FF][\u0600-\u06FF ]{1,30})""")
+    )
+
+    fun extractPhoneNumber(body: String): String? {
+        return phoneRegex.find(body)?.groupValues?.getOrNull(1)
+    }
+
+    fun extractCounterpartyName(body: String): String? {
+        for (regex in counterpartyNamePatterns) {
+            val match = regex.find(body)?.groupValues?.getOrNull(1)?.trim() ?: continue
+            val cleaned = match
+                .replace(Regex("""\s+(?:بنجاح|برقم|رقم|في|يوم|على|on|in|with|ref|avail).*$""", RegexOption.IGNORE_CASE), "")
+                .trim(' ', '.', ',', ':', '-', '،')
+            if (cleaned.length >= 2 && !cleaned.all(Char::isDigit)) {
+                return cleaned
+            }
+        }
+        return null
+    }
 
     fun extractFirstAmountMinor(body: String): Long? {
         val m1 = amountWithCurrency.find(body)?.groupValues?.getOrNull(1)
