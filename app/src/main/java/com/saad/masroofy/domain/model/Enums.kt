@@ -14,9 +14,18 @@ enum class ProviderType(val labelAr: String) {
     VODAFONE("فودافون كاش"),
     ORANGE("أورانج كاش"),
     ETISALAT("اتصالات كاش"),
+    WE_PAY("WE Pay"),
     NBE("البنك الأهلي"),
     BANQUE_MISR("بنك مصر"),
     CIB("CIB"),
+    QNB("QNB الأهلي"),
+    ALEXBANK("بنك الإسكندرية"),
+    AAIB("العربي الأفريقي"),
+    HSBC("HSBC"),
+    FABMISR("أبوظبي الأول"),
+    ADIB("مصرف أبوظبي الإسلامي"),
+    TELDA("Telda"),
+    INSTAPAY("InstaPay"),
     OTHER("أخرى")
 }
 

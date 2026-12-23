@@ -81,9 +81,9 @@ object SmsInboxScanner {
 
         parsedByProvider.map { (provider, previews) ->
             val defaultType = when (provider) {
-                ProviderType.VODAFONE, ProviderType.ORANGE, ProviderType.ETISALAT -> AccountType.WALLET
-                ProviderType.NBE, ProviderType.BANQUE_MISR, ProviderType.CIB -> AccountType.BANK_ACCOUNT
+                ProviderType.VODAFONE, ProviderType.ORANGE, ProviderType.ETISALAT, ProviderType.WE_PAY, ProviderType.TELDA -> AccountType.WALLET
                 ProviderType.OTHER -> AccountType.OTHER
+                else -> AccountType.BANK_ACCOUNT
             }
             val latestBalance = previews.firstOrNull { it.parseResult.balanceAfterMinor != null }
                 ?.parseResult?.balanceAfterMinor

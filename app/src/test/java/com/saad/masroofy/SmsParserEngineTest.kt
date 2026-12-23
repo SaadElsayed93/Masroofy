@@ -129,6 +129,23 @@ class SmsParserEngineTest {
     }
 
     @Test
+    fun qnbBank_englishPurchase_detectedAndParsed() {
+        val msg = RawMessageInput(
+            sender = "QNB ALAHLI",
+            body = "Dear Customer, your QNB card ending 4412 was charged EGP 320.50 at TALABAT. Avail Balance: EGP 9,100.00",
+            receivedAtMillis = sampleTime
+        )
+        val result = engine.parse(msg)
+        assertTrue(result.isFinancialTransaction)
+        assertEquals(ProviderType.QNB, result.provider)
+        assertEquals(TransactionType.PURCHASE, result.transactionType)
+        assertEquals(TransactionDirection.OUT, result.direction)
+        assertEquals(32050L, result.amountMinor)
+        assertEquals(910000L, result.balanceAfterMinor)
+        assertEquals("TALABAT", result.counterpartyName)
+    }
+
+    @Test
     fun duplicateMessage_producesIdenticalFingerprint() {
         val msg1 = RawMessageInput("VF-Cash", "تم تحويل 100 ج.م", sampleTime)
         val msg2 = RawMessageInput("VF-Cash", "تم تحويل 100 ج.م", sampleTime + 5_000L)

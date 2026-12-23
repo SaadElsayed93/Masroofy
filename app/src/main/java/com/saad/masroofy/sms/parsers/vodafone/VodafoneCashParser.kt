@@ -49,7 +49,9 @@ class VodafoneCashParser : FinancialMessageParser {
             else -> null to null
         }
 
-        if (amount == null || type == null || direction == null) {
+        val hasHardProof = balanceAfter != null || ref != null || body.contains("بنجاح") || body.contains("successfully", ignoreCase = true)
+
+        if (amount == null || type == null || direction == null || !hasHardProof) {
             return ParseResult(
                 isFinancialTransaction = false,
                 provider = provider,
