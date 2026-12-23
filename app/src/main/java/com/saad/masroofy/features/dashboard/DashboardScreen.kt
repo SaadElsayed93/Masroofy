@@ -74,7 +74,8 @@ fun DashboardScreen(
     onDismissNotice: () -> Unit = {},
     onTogglePrivacy: () -> Unit,
     onViewAccounts: () -> Unit,
-    onViewTransactions: () -> Unit
+    onViewTransactions: () -> Unit,
+    onTransactionClick: (TransactionEntity) -> Unit = {}
 ) {
     val liquidAssets = BalanceCalculator.calculateLiquidAssetsMinor(summaries)
     val creditLiability = BalanceCalculator.calculateCreditCardLiabilityMinor(summaries)
@@ -409,7 +410,9 @@ fun DashboardScreen(
                 ).joinToString(" · ")
 
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onTransactionClick(tx) },
                     shape = RoundedCornerShape(14.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {

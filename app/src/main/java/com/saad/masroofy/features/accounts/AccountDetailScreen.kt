@@ -3,6 +3,7 @@ package com.saad.masroofy.features.accounts
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -69,6 +70,7 @@ fun AccountDetailScreen(
     onAdjustBalance: (diffMinor: Long, direction: TransactionDirection) -> Unit,
     onLogBalanceInquiry: () -> Unit,
     onMergeIntoAccount: (targetAccount: FinancialAccountEntity) -> Unit = {},
+    onTransactionClick: (TransactionEntity) -> Unit = {},
     onDeleteAccount: () -> Unit = {},
     onArchiveAccount: () -> Unit
 ) {
@@ -291,7 +293,9 @@ fun AccountDetailScreen(
                 }
 
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onTransactionClick(tx) },
                     shape = RoundedCornerShape(14.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {

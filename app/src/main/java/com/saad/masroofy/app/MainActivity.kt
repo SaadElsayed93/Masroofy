@@ -47,6 +47,7 @@ import com.saad.masroofy.features.import_review.SmsDiscoverySheet
 import com.saad.masroofy.features.import_review.SmsImportReviewSheet
 import com.saad.masroofy.features.settings.SettingsScreen
 import com.saad.masroofy.features.transactions.QuickAddBottomSheet
+import com.saad.masroofy.features.transactions.TransactionDetailSheet
 import com.saad.masroofy.features.transactions.TransactionsScreen
 import kotlinx.coroutines.launch
 
@@ -113,6 +114,7 @@ private fun MasroofyRoot(
     var showSmsImport by remember { mutableStateOf(false) }
     var showSmsDiscovery by remember { mutableStateOf(false) }
     var balanceNotice by remember { mutableStateOf<BalanceUpdateNotice?>(null) }
+    var selectedTransaction by remember { mutableStateOf<com.saad.masroofy.data.local.entities.TransactionEntity?>(null) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -165,7 +167,8 @@ private fun MasroofyRoot(
                 onDismissNotice = { balanceNotice = null },
                 onTogglePrivacy = { privacyMode = !privacyMode },
                 onViewAccounts = { selectedTab = MainTab.ACCOUNTS },
-                onViewTransactions = { selectedTab = MainTab.TRANSACTIONS }
+                onViewTransactions = { selectedTab = MainTab.TRANSACTIONS },
+                onTransactionClick = { tx -> selectedTransaction = tx }
             )
             MainTab.ACCOUNTS -> {
                 val activeSummary = accountSummaries.find { it.account.id == selectedAccountId }
@@ -209,6 +212,7 @@ private fun MasroofyRoot(
                                 selectedAccountId = target.id
                             }
                         },
+                        onTransactionClick = { tx -> selectedTransaction = tx },
                         onDeleteAccount = {
                             scope.launch {
                                 repository.deleteAccountPermanently(activeSummary.account.id)
@@ -243,6 +247,7 @@ private fun MasroofyRoot(
                 accounts = accounts,
                 categories = categories,
                 onAddClick = { showQuickAdd = true },
+                onTransactionClick = { tx -> selectedTransaction = tx },
                 onVoidTransaction = { id -> scope.launch { repository.voidTransaction(id) } },
                 onDeleteTransaction = { id -> scope.launch { repository.deleteManualTransaction(id) } }
             )
@@ -284,6 +289,19 @@ private fun MasroofyRoot(
                 }
             )
         }
+    }
+
+    selectedTransaction?.let { tx ->
+        val accName = accounts.firstOrNull { it.id == tx.accountId }?.name.orEmpty()
+        val catName = categories.firstOrNull { it.id == tx.categoryId }?.nameAr
+        TransactionDetailSheet(
+            transaction = tx,
+            accountName = accName,
+            categoryName = catName,
+            onDismiss = { selectedTransaction = null },
+            onVoid = { scope.launch { repository.voidTransaction(tx.id) } },
+            onDelete = { scope.launch { repository.deleteManualTransaction(tx.id) } }
+        )
     }
 
     if (showSmsDiscovery) {

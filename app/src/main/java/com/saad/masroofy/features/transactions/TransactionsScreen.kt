@@ -1,6 +1,7 @@
 package com.saad.masroofy.features.transactions
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -71,6 +72,7 @@ fun TransactionsScreen(
     accounts: List<FinancialAccountEntity>,
     categories: List<CategoryEntity>,
     onAddClick: () -> Unit,
+    onTransactionClick: (TransactionEntity) -> Unit = {},
     onVoidTransaction: (String) -> Unit,
     onDeleteTransaction: (String) -> Unit
 ) {
@@ -205,7 +207,9 @@ fun TransactionsScreen(
                 val accName = accountMap[tx.accountId]?.name ?: ""
 
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onTransactionClick(tx) },
                     shape = RoundedCornerShape(14.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
