@@ -111,7 +111,7 @@ fun TransactionDetailSheet(
             DetailRow("الاتجاه", if (isIn) "وارد (داخل)" else "صادر (خارج)")
             DetailRow("التاريخ والوقت", formattedDate)
             contactName?.let { DetailRow("الاسم على الموبايل", it) }
-            transaction.counterpartyName?.let { DetailRow("الاسم في الرسالة", it) }
+            DetailRow("الاسم في الرسالة", transaction.counterpartyName ?: "غير مذكور في الرسالة")
             transaction.counterpartyIdentifier?.let { DetailRow("رقم الموبايل / المعرّف", it) }
             transaction.referenceNumber?.let { DetailRow("الرقم المرجعي", it) }
             transaction.balanceAfterMinor?.let {

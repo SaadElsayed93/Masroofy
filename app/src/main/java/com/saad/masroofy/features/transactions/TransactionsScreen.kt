@@ -191,16 +191,16 @@ fun TransactionsScreen(
         } else {
             items(filtered, key = { it.id }) { tx ->
                 val isVoided = tx.reviewStatus == ReviewStatus.VOIDED.name
-                val isTransfer = tx.type == TransactionType.TRANSFER.name
+                val isInternalTransfer = tx.transferGroupId != null
                 val isIn = tx.direction == TransactionDirection.IN.name
                 val color = when {
                     isVoided -> VoidedGray
-                    isTransfer -> TransferBlue
+                    isInternalTransfer -> TransferBlue
                     isIn -> IncomeGreen
                     else -> ExpenseRed
                 }
                 val prefix = when {
-                    isTransfer -> ""
+                    isInternalTransfer -> ""
                     isIn -> "+"
                     else -> "-"
                 }
@@ -238,7 +238,12 @@ fun TransactionsScreen(
                             val sub = listOfNotNull(
                                 accName.takeIf { it.isNotBlank() },
                                 catName,
-                                if (isVoided) "ملغاة (VOIDED)" else if (isTransfer) "تحويل داخلي" else null
+                                when {
+                                    isVoided -> "ملغاة (VOIDED)"
+                                    isInternalTransfer -> "تحويل داخلي"
+                                    tx.type == TransactionType.TRANSFER.name -> if (isIn) "تحويل وارد" else "تحويل صادر"
+                                    else -> TransactionType.valueOf(tx.type).labelAr
+                                }
                             ).joinToString(" · ")
                             Text(
                                 text = sub,
